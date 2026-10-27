@@ -1,0 +1,27 @@
+# macOS and editor files
+.DS_Store
+._*
+.idea/
+*.swp
+*.swo
+
+# Dependencies and generated application files
+node_modules/
+.expo/
+dist/
+web-build/
+coverage/
+*.tsbuildinfo
+*.log
+
+# Local environment and signing credentials
+.env
+.env.*
+!.env.example
+!.env.*.example
+credentials.json
+*.keystore
+*.jks
+*.p8
+*.p12
+*.mobileprovision
