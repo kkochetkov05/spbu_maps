@@ -23,6 +23,8 @@
 
 ## M0.2: SVG и подготовка собственных сборок
 
+- При продолжении приёмки 28.10.2026 повторно сверены [локальные команды Expo](https://docs.expo.dev/guides/local-app-development/) через Context7 и официальную страницу, [Release](https://docs.expo.dev/guides/local-app-production/), [совместимость Xcode](https://developer.apple.com/xcode/system-requirements), [SDK Manager Android](https://developer.android.com/studio/intro/update#sdk-manager), [CocoaPods](https://guides.cocoapods.org/using/getting-started.html) и [формула Homebrew](https://formulae.brew.sh/formula/cocoapods). Флаги дополнительно проверены через --help установленного CLI. Конкретные Android API 37 / Build Tools 37.0.0 / NDK 27.1.12297006 взяты из локального RN version catalog, подключаемого Expo; это требования текущего проекта, не перенос версий из общего руководства. Нативная компиляция по-прежнему не выполнена.
+
 - [react-native-svg: Polygon / Text / viewBox](https://github.com/software-mansion/react-native-svg/blob/main/USAGE.md) проверены через Context7. Установленная Expo-совместимая версия 15.16.0 подтверждена `expo install --check`. Используются прямые примитивы, без предположения о событиях произвольного импортированного SVG.
 - [Expo: локальные сборки](https://docs.expo.dev/guides/local-app-development/) и [Release](https://docs.expo.dev/guides/local-app-production/) — отличия генерации/компиляции/подписи. Флаги prebuild, run:android и run:ios дополнительно сверены с --help установленного Expo CLI. Prebuild выполнен, реальные Release-сборки не запускались.
 - [Результаты проверок](TEST_RESULTS.md) отдельно фиксируют принятие M0.1 автором и ожидаемую приёмку нового M0.2. Геометрия/происхождение — [MAP_DATA.md](MAP_DATA.md).
@@ -51,3 +53,18 @@
 Настройки Codex и стартовый промпт вынесены в [CODEX_START.md](../CODEX_START.md). Официальные [рекомендации по выбору модели](https://developers.openai.com/api/docs/guides/model-selection) и [уровням усилия](https://developers.openai.com/api/docs/guides/reasoning) прочитаны 28.10.2026. Выбор Sol + Medium — рекомендация для работы над проектом; оптимальность на его задачах пока не измерялась.
 
 [Shopify: пять лет React Native](https://shopify.engineering/five-years-of-react-native-at-shopify) — отчет от января 2025 года о коммерческом использовании RN. Это пример применения, а не статистика начальных вакансий или доказательство превосходства над Flutter. Ценность выбранного стека для автора — интерес к мобильной разработке и переносимые основы JS/TS/React.
+
+Для исправления справки Android проверены [Modal RN 0.88](https://reactnative.dev/docs/0.88/modal#navigationbartranslucent) и Context7: navigationBarTranslucent требует также statusBarTranslucent. Свойства проверены по установленному React Native; их визуальный результат на Samsung ещё не подтверждён.
+
+Для полного второго этажа M0.3 через Context7 повторно проверены [react-native-svg: fillRule и Text](https://github.com/software-mansion/react-native-svg/blob/main/USAGE.md): Path с evenodd исключает внутренний двор, текст служебных фигур поворачивается transform. Типы подтверждены установленной 15.16.0; нативный показ расширенного этажа пока не проверен. План перерисован вручную по локальному JPG, не по внешним источникам.
+
+Для нового сценария карточки/маршрута проверен [BackHandler RN 0.88](https://reactnative.dev/docs/0.88/backhandler) через Context7: обработчик возвращает true, подписка удаляется через remove; открытый Modal обрабатывает Back через onRequestClose. Расчёт Дейкстры/геометрии написан без новых библиотек. Условные двери разрешены прямым сообщением автора, не получены из внешнего источника и не считаются обследованными.
+
+Для поиска маршрута сверены через Context7 [FlatList/ScrollView: keyboardShouldPersistTaps](https://reactnative.dev/docs/0.88/scrollview#keyboardshouldpersisttaps), [KeyboardAvoidingView](https://reactnative.dev/docs/0.88/keyboardavoidingview) и [TextInput](https://reactnative.dev/docs/0.88/textinput). В установленном RN 0.88 для ref использован экспортированный TextInputInstance; типы прошли. Работа клавиатуры на физических устройствах после добавления поиска пока не подтверждена.
+
+Для Android-исправления жестов через Context7 проверен [Gesture Responder System RN 0.88](https://reactnative.dev/docs/0.88/gesture-responder-system): locationX/locationY относятся к элементу, pageX/pageY — к корневому элементу. Прямое открытие страницы через веб-инструмент вернуло ошибку; выдержки получены из официального react-native-website в Context7. Это подтверждает смысл полей, но не доказывает конкретную причину поведения на Android автора.
+
+
+## Вешалка для раздевалок первого этажа
+
+28.10.2026 использован [официальный SVG Tabler Icons hanger](https://github.com/tabler/tabler-icons/blob/main/icons/outline/hanger.svg), проверена [лицензия MIT](https://github.com/tabler/tabler-icons/blob/main/LICENSE). Локальная копия, атрибуция и полный текст — [assets/icons/README.md](../assets/icons/README.md). В код взят один путь с общей проектной обводкой; отдельный npm-пакет не устанавливался. Это источник значка, не данных здания.

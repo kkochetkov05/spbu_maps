@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-type IconName = 'info' | 'close';
+type IconName = 'info' | 'close' | 'search';
 
 export function MapIcon({ name, color }: { name: IconName; color: string }) {
   return (
@@ -14,6 +14,10 @@ export function MapIcon({ name, color }: { name: IconName; color: string }) {
         <View style={[styles.horizontal, styles.slash, { backgroundColor: color }]} />
         <View style={[styles.horizontal, styles.backslash, { backgroundColor: color }]} />
       </>}
+      {name === 'search' && <>
+        <View style={[styles.searchCircle, { borderColor: color }]} />
+        <View style={[styles.searchHandle, { backgroundColor: color }]} />
+      </>}
     </View>
   );
 }
@@ -26,4 +30,6 @@ const styles = StyleSheet.create({
   stem: { position: 'absolute', top: 11, width: 2, height: 7, borderRadius: 1 },
   slash: { transform: [{ rotate: '45deg' }] },
   backslash: { transform: [{ rotate: '-45deg' }] },
+  searchCircle: { position: 'absolute', top: 2, left: 2, width: 15, height: 15, borderWidth: 2, borderRadius: 8 },
+  searchHandle: { position: 'absolute', top: 17, left: 14, width: 9, height: 2, borderRadius: 1, transform: [{ rotate: '45deg' }] },
 });

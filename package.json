@@ -16,6 +16,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test src/map/*.test.ts src/domain/*.test.ts",
     "map:export": "node scripts/export-pilot-map.ts",
+    "map:check": "node scripts/check-map-seams.ts",
     "export:android": "expo export --platform android --output-dir dist/android",
     "export:ios": "expo export --platform ios --output-dir dist/ios"
   },

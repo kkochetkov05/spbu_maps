@@ -33,8 +33,9 @@ export function fitImage(image: Size, viewport: Size): Size {
 
 export function constrain(transform: Transform, image: Size, viewport: Size): Transform {
   const scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, transform.scale));
-  const maxX = Math.max(0, (image.width * scale - viewport.width) / 2);
-  const maxY = Math.max(0, (image.height * scale - viewport.height) / 2);
+  // Оставляем край карты видимым, но разрешаем сдвигать её из-под плавающей карточки даже при 1×.
+  const maxX = Math.max(0, (image.width * scale + viewport.width) / 2 - Math.min(48, image.width * scale, viewport.width));
+  const maxY = Math.max(0, (image.height * scale + viewport.height) / 2 - Math.min(48, image.height * scale, viewport.height));
   return {
     scale,
     x: Math.max(-maxX, Math.min(maxX, transform.x)),
@@ -56,6 +57,20 @@ export function startGesture(touches: readonly Touch[], transform: Transform): G
     distance: Math.hypot(first.locationX - second.locationX, first.locationY - second.locationY),
     transform,
   };
+}
+
+export function relativeTouches(touches: readonly { identifier: number; pageX: number; pageY: number }[], origin: Point): Touch[] {
+  return touches.map((touch) => ({
+    identifier: touch.identifier, locationX: touch.pageX - origin.x, locationY: touch.pageY - origin.y,
+  }));
+}
+
+export function advanceGesture(previous: Gesture | null, touches: readonly Touch[], transform: Transform, image: Size, viewport: Size): Gesture | null {
+  const next = startGesture(touches, transform);
+  if (!next) return null;
+  const moved = previous?.ids === next.ids ? moveGesture(previous, next, image, viewport) : transform;
+  // Новый отсчёт после каждого шага не накапливает движение за пределами карты/масштаба.
+  return { ...next, transform: moved };
 }
 
 export function moveGesture(start: Gesture, current: Gesture, image: Size, viewport: Size): Transform {
