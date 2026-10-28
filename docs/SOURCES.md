@@ -1,6 +1,31 @@
 # Проверенные источники
 
-Подборка из анализа 27–28 октября 2026 года. Перед выбором SDK, зависимостей или канала распространения перепроверять соответствующие официальные страницы. Версии библиотек в проекте еще не зафиксированы. Ссылки ниже не означают, что инструменты уже установлены.
+## Фирменный стиль СПбГУ
+
+[Дизайн-шаблоны СПбГУ](https://pr.spbu.ru/design-templates) прочитаны 28.10.2026 через браузер, включая вкладки рекомендаций; прямой веб-запрос вернул 403. Выжимка и ссылки на официальные материалы — в [brand-guidelines.md](brand-guidelines.md). Содержимое ZIP-архивов пока не проверялось. Основной стиль не подменяется юбилейным стилем или стилем отдельного подразделения.
+
+Подборка из анализа 27–28 октября 2026 года, дополнена при реализации M0.1. Перед изменением SDK, зависимостей или канала распространения перепроверять соответствующие официальные страницы. Версии M0.1 зафиксированы в package.json/lockfile; ссылки ниже не означают наличия всех инструментов сборки.
+
+## Проверка старта M0.1 — 28.10.2026
+
+- [Expo: создание проекта](https://docs.expo.dev/get-started/create-a-project/) и [шаблоны create-expo-app](https://docs.expo.dev/more/create-expo/) прочитаны напрямую и через Context7. Первоначально по переходной инструкции выбран blank-typescript@sdk-57. **Эта рекомендация не подошла устройству автора:** его Expo Go сообщил поддержку только SDK 58. Фактический клиент имеет приоритет перед предположением о переходном периоде.
+- Проект переведён на SDK 58 по [официальной процедуре обновления](https://docs.expo.dev/workflow/upgrading-expo-sdk-walkthrough/) и [заметкам SDK 58](https://expo.dev/changelog/sdk-58): обновление Expo, затем `expo install --fix` и Expo Doctor. Текущие версии сверены с официальными npm-пакетами [expo](https://www.npmjs.com/package/expo), [шаблоном SDK 58](https://www.npmjs.com/package/expo-template-blank-typescript) и [React Native](https://www.npmjs.com/package/react-native): Expo 58.0.20 / RN 0.88.0 / React 19.3.0. Нативные каталоги ещё не генерировались, миграция собственного AppDelegate не потребовалась.
+- [Совместимость Expo Go](https://docs.expo.dev/workflow/upgrading-expo-sdk-walkthrough/) требует совпадения SDK проекта с клиентом. На iPhone автора фактически установлен клиент SDK 58; его сообщение об ошибке заменяет прежнее допущение о доступности SDK 57. README теперь предлагает обновлённый проект и перезапуск Metro, без установки старого iOS-клиента. Успешный повторный показ экрана пока не подтверждён.
+- [React Native: PanResponder](https://reactnative.dev/docs/panresponder), [события касаний](https://reactnative.dev/docs/gesture-responder-system) и [Animated.ValueXY](https://reactnative.dev/docs/animatedvaluexy) сверены через Context7; используются штатные средства React Native без браузерных API. Точные типы дополнительно проверены по установленному RN 0.88.0 (после обновления идентификатор касания имеет числовой тип, результат resolveAssetSource может отсутствовать).
+- [Официальный индекс Node](https://nodejs.org/dist/index.json): Node 24.22.1 помечен LTS. Проверки выполнялись на нём через локальный npm-кэш; установленный системный Node 26.12.1 не LTS.
+- `npm audit` выявил предупреждения [deepmerge](https://github.com/advisories/GHSA-gcqx-w48m-w2h4) и [zod](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5) в инструментах Expo; это результат аудита установленного дерева, а не проверка эксплуатируемости приложения. Совместимое исправление пока не применено, см. PROJECT_STATE.md.
+
+## Визуальные материалы и шрифты
+
+- Все 6 предоставленных автором скриншотов в `itmo_reference` просмотрены как изображения; разбор каждого — в [UI_GUIDELINES.md](UI_GUIDELINES.md). Это прямые визуальные данные об интерфейсе, а не доказательства реализации/алгоритмов/поддержки Android у аналога.
+- [Expo Font для SDK 58](https://docs.expo.dev/versions/v58.0.0/sdk/font/) и примеры useFonts сверены напрямую и через Context7. Использован совместимый expo-font 58.0.10; он доступен в Expo Go, нативный запуск в этой среде не выполнен.
+- Open Sans Regular/SemiBold взяты из репозитория Expo Google Fonts; точные файлы, метаданные с кириллицей и сохранённые лицензии перечислены в [assets/fonts/README.md](../assets/fonts/README.md). Это локальные ресурсы приложения, сетевого запроса за шрифтом во время работы нет.
+
+## M0.2: SVG и подготовка собственных сборок
+
+- [react-native-svg: Polygon / Text / viewBox](https://github.com/software-mansion/react-native-svg/blob/main/USAGE.md) проверены через Context7. Установленная Expo-совместимая версия 15.16.0 подтверждена `expo install --check`. Используются прямые примитивы, без предположения о событиях произвольного импортированного SVG.
+- [Expo: локальные сборки](https://docs.expo.dev/guides/local-app-development/) и [Release](https://docs.expo.dev/guides/local-app-production/) — отличия генерации/компиляции/подписи. Флаги prebuild, run:android и run:ios дополнительно сверены с --help установленного Expo CLI. Prebuild выполнен, реальные Release-сборки не запускались.
+- [Результаты проверок](TEST_RESULTS.md) отдельно фиксируют принятие M0.1 автором и ожидаемую приёмку нового M0.2. Геометрия/происхождение — [MAP_DATA.md](MAP_DATA.md).
 
 ## Основной стек
 

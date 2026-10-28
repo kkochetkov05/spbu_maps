@@ -13,6 +13,8 @@ web-build/
 coverage/
 *.tsbuildinfo
 *.log
+/android/
+/ios/
 
 # Local environment and signing credentials
 .env

@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "Карта факультета",
+    "slug": "spbu-maps",
+    "version": "0.1.0",
+    "platforms": [
+      "android",
+      "ios"
+    ],
+    "orientation": "default",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "ru.spbumaps.prototype"
+    },
+    "android": {
+      "package": "ru.spbumaps.prototype"
+    },
+    "plugins": [
+      "expo-status-bar",
+      "expo-font"
+    ]
+  }
+}

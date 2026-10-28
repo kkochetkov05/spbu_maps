@@ -1,0 +1,72 @@
+import type { Point, ViewBox } from '../domain/map.ts';
+export type { Point } from '../domain/map.ts';
+
+export type Size = { width: number; height: number };
+export type Transform = Point & { scale: number };
+export type Touch = { identifier: number; locationX: number; locationY: number };
+export type Gesture = {
+  ids: string;
+  center: Point;
+  distance: number;
+  transform: Transform;
+};
+
+export const MIN_SCALE = 1;
+export const MAX_SCALE = 8;
+export const INITIAL_TRANSFORM: Transform = { x: 0, y: 0, scale: 1 };
+
+export function isTap(start: Point, end: Point): boolean {
+  return Math.hypot(end.x - start.x, end.y - start.y) <= 8;
+}
+
+export function viewportToMap(point: Point, transform: Transform, image: Size, viewport: Size, viewBox: ViewBox): Point {
+  return {
+    x: viewBox.x + ((point.x - viewport.width / 2 - transform.x) / transform.scale + image.width / 2) * viewBox.width / image.width,
+    y: viewBox.y + ((point.y - viewport.height / 2 - transform.y) / transform.scale + image.height / 2) * viewBox.height / image.height,
+  };
+}
+
+export function fitImage(image: Size, viewport: Size): Size {
+  const ratio = Math.min(viewport.width / image.width, viewport.height / image.height);
+  return { width: image.width * ratio, height: image.height * ratio };
+}
+
+export function constrain(transform: Transform, image: Size, viewport: Size): Transform {
+  const scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, transform.scale));
+  const maxX = Math.max(0, (image.width * scale - viewport.width) / 2);
+  const maxY = Math.max(0, (image.height * scale - viewport.height) / 2);
+  return {
+    scale,
+    x: Math.max(-maxX, Math.min(maxX, transform.x)),
+    y: Math.max(-maxY, Math.min(maxY, transform.y)),
+  };
+}
+
+export function startGesture(touches: readonly Touch[], transform: Transform): Gesture | null {
+  const fingers = touches.slice(0, 2);
+  const first = fingers[0];
+  if (!first) return null;
+  const second = fingers[1] ?? first;
+  return {
+    ids: fingers.map((touch) => touch.identifier).sort().join(','),
+    center: {
+      x: (first.locationX + second.locationX) / 2,
+      y: (first.locationY + second.locationY) / 2,
+    },
+    distance: Math.hypot(first.locationX - second.locationX, first.locationY - second.locationY),
+    transform,
+  };
+}
+
+export function moveGesture(start: Gesture, current: Gesture, image: Size, viewport: Size): Transform {
+  const scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE,
+    start.distance > 0 ? start.transform.scale * current.distance / start.distance : start.transform.scale,
+  ));
+  const ratio = scale / start.transform.scale;
+  // Координата карты под серединой пальцев остается под ней и при увеличении.
+  return constrain({
+    scale,
+    x: current.center.x - viewport.width / 2 - (start.center.x - viewport.width / 2 - start.transform.x) * ratio,
+    y: current.center.y - viewport.height / 2 - (start.center.y - viewport.height / 2 - start.transform.y) * ratio,
+  }, image, viewport);
+}
