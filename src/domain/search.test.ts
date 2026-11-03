@@ -17,9 +17,9 @@ test('этаж результата поиска определяется для
   assert.equal(destinationFloorIndex('missing-destination'), -1);
 });
 
-test('поиск Вход → 80 и обратно открывает этаж отправления и строит межэтажный путь', () => {
+test('поиск Вход → 80/125 и обратно определяет этаж отправления и строит межэтажный путь', () => {
   const destinations = floorMaps.flatMap((map) => [...map.rooms, ...map.places]);
-  for (const [from, to] of [['Вход', '80'], ['80', 'Вход']]) {
+  for (const [from, to] of [['Вход', '80'], ['80', 'Вход'], ['Вход', '125'], ['125', 'Вход']]) {
     const start = exactRoomNumber(destinations, from), end = exactRoomNumber(destinations, to);
     assert.ok(start && end);
     const map = floorMaps[destinationFloorIndex(start.id)];

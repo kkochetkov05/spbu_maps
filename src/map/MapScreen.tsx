@@ -97,7 +97,13 @@ export function MapScreen({ fontsReady }: { fontsReady: boolean }) {
     setRouteDetailsOpen(false);
   }
 
-  useEffect(() => { setRouteDetailsOpen(false); }, [route]);
+  function chooseRoute(startId: string | null, endId: string | null) {
+    setRouteStartId(startId);
+    setRouteEndId(endId);
+    setSelectedId(null);
+    setRouteDetailsOpen(false);
+    if (startId && endId) openFloor(destinationFloorIndex(startId));
+  }
 
   function frameRoute() {
     const points = route?.status === 'found' && mode === 'pilot'
@@ -334,12 +340,12 @@ export function MapScreen({ fontsReady }: { fontsReady: boolean }) {
             </View>
             <View style={styles.cardRow}>
               <Pressable accessibilityRole="button" accessibilityLabel={`Начать маршрут от помещения ${destinationTitle(selectedRoom)}`}
-                onPress={() => { setRouteStartId(selectedRoom.id); setSelectedId(null); }}
+                onPress={() => chooseRoute(selectedRoom.id, routeEndId)}
                 style={({ pressed }) => [styles.routeButton, pressed && styles.pressed]}>
                 <Text style={[styles.routeButtonText, semiboldFont]}>Отсюда</Text>
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel={`Построить маршрут к помещению ${destinationTitle(selectedRoom)}`}
-                onPress={() => { setRouteEndId(selectedRoom.id); setSelectedId(null); }}
+                onPress={() => chooseRoute(routeStartId, selectedRoom.id)}
                 style={({ pressed }) => [styles.routeButton, pressed && styles.pressed]}>
                 <Text style={[styles.routeButtonText, semiboldFont]}>Сюда</Text>
               </Pressable>
@@ -406,9 +412,7 @@ export function MapScreen({ fontsReady }: { fontsReady: boolean }) {
       {searchOpen && <RouteSearch rooms={allRooms} initialStart={routeStart} initialEnd={routeEnd}
         floors={floors} fontsReady={fontsReady} onClose={() => setSearchOpen(false)}
         onBuild={(startId, endId) => {
-          openFloor(destinationFloorIndex(startId));
-          setRouteStartId(startId);
-          setRouteEndId(endId);
+          chooseRoute(startId, endId);
           setSearchOpen(false);
         }} />}
     </View>
