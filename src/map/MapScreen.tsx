@@ -17,7 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MapIcon } from '../ui/MapIcon';
 import { colors, floatingShadow, fonts } from '../ui/theme';
 import { department } from '../data/philosophy';
-import { floorMaps } from '../data/floor-maps';
+import { destinationFloorIndex, floorMaps } from '../data/floor-maps';
 import { destinationTitle, roomAtPoint, selectionAfterTap } from '../domain/map';
 import { findBuildingRoute } from '../domain/building-routing';
 import { buildingStairLinks } from '../data/philosophy-stairs';
@@ -25,7 +25,7 @@ import { PilotMap } from './PilotMap';
 import { RouteSearch } from './RouteSearch';
 
 import {
-  advanceGesture, constrain, fitImage, INITIAL_TRANSFORM, isTap, MAX_SCALE, MIN_SCALE, relativeTouches, viewportToMap,
+  advanceGesture, constrain, fitImage, fitMapPoints, INITIAL_TRANSFORM, isTap, MAX_SCALE, MIN_SCALE, relativeTouches, viewportToMap,
   type Gesture, type Point, type Size, type Transform,
 } from './viewport';
 
@@ -58,6 +58,9 @@ export function MapScreen({ fontsReady }: { fontsReady: boolean }) {
   const routeEnd = allRooms.find((room) => room.id === routeEndId);
   const route = useMemo(() => routeStartId && routeEndId
     ? findBuildingRoute(graphs, buildingStairLinks, routeStartId, routeEndId) : null, [routeStartId, routeEndId]);
+  const hasRoute = route?.status === 'found';
+  const [routeDetailsOpen, setRouteDetailsOpen] = useState(false);
+  const [routeToggleHeight, setRouteToggleHeight] = useState(48);
   const floorLegs = route?.status === 'found' ? route.legs.filter((leg) => leg.floorId === floor.id) : [];
   const stairSteps = route?.status === 'found' ? route.stairs.filter((step) => step.from.floorId === floor.id || step.to.floorId === floor.id) : [];
   const routeMessage = route?.status === 'same-room' ? 'Начало и цель совпадают.'
@@ -77,23 +80,45 @@ export function MapScreen({ fontsReady }: { fontsReady: boolean }) {
   const position = useRef(new Animated.ValueXY()).current;
   const scale = useRef(new Animated.Value(1)).current;
   const mapSize = mode === 'pilot' ? floor.viewBox : sourceSize;
-  const image = mapSize ? fitImage(mapSize, viewport) : { width: 0, height: 0 };
+  const routePadding = hasRoute && mode === 'pilot' ? 24 : 0;
+  const image = mapSize ? fitImage(mapSize, {
+    width: Math.max(0, viewport.width - routePadding * 2), height: Math.max(0, viewport.height - routePadding * 2),
+  }) : { width: 0, height: 0 };
   const mapError = mode === 'source' && imageError;
 
   function clearRoute() {
     setRouteStartId(null);
     setRouteEndId(null);
+    setRouteDetailsOpen(false);
   }
+
+  useEffect(() => { setRouteDetailsOpen(false); }, [route]);
+
+  function frameRoute() {
+    const points = route?.status === 'found' && mode === 'pilot'
+      ? [
+        ...route.legs.filter((leg) => leg.floorId === floor.id).flatMap((leg) => leg.points),
+        ...rooms.filter((room) => room.id === routeStartId || room.id === routeEndId).flatMap((room) => room.geometry),
+        ...data.areas.filter((area) => stairSteps.some((step) => step.from.stairId === area.id || step.to.stairId === area.id))
+          .flatMap((area) => area.geometry),
+      ] : [];
+    apply(fitMapPoints(points, floor.viewBox, image, viewport) ?? INITIAL_TRANSFORM);
+    tapStart.current = null;
+    finishGesture();
+  }
+
+  useEffect(frameRoute, [route, floorIndex, mode, viewport.width, viewport.height, image.width, image.height]);
 
   useEffect(() => {
     if (!selectedId && !routeStartId && !routeEndId) return;
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
       if (selectedId) setSelectedId(null);
+      else if (routeDetailsOpen) setRouteDetailsOpen(false);
       else clearRoute();
       return true;
     });
     return () => subscription.remove();
-  }, [selectedId, routeStartId, routeEndId]);
+  }, [selectedId, routeStartId, routeEndId, routeDetailsOpen]);
 
   function apply(next: Transform) {
     current.current = constrain(next, image, viewport);
@@ -122,12 +147,15 @@ export function MapScreen({ fontsReady }: { fontsReady: boolean }) {
     setMode(next);
     setSelectedId(null);
     tapStart.current = null;
-    reset();
+    if (next === mode) frameRoute();
+    else reset();
     setInfoOpen(false);
   }
 
   function openFloor(index: number) {
+    if (!floorMaps[index]) return;
     setFloorIndex(index);
+    setRouteDetailsOpen(false);
     openMap('pilot');
   }
 
@@ -178,18 +206,12 @@ export function MapScreen({ fontsReady }: { fontsReady: boolean }) {
         {...responder.panHandlers}
         style={[styles.viewport, {
           top: insets.top + headerHeight + 24,
-          bottom: insets.bottom + 16,
+          bottom: insets.bottom + 16 + (hasRoute ? routeToggleHeight + 12 : 0),
           left: insets.left,
           right: insets.right,
         }]}
         onLayout={({ nativeEvent: { layout } }) => {
           setViewport({ width: layout.width, height: layout.height });
-          position.setValue({ x: 0, y: 0 });
-          scale.setValue(1);
-          current.current = INITIAL_TRANSFORM;
-          gesture.current = null;
-          tapStart.current = null;
-          setTransform(INITIAL_TRANSFORM);
         }}
         accessible
         accessibilityRole="image"
@@ -272,10 +294,27 @@ export function MapScreen({ fontsReady }: { fontsReady: boolean }) {
         </View>
       </View>
 
-      {(selectedRoom || routeStart || routeEnd) && <View style={[styles.roomCard, {
+      {hasRoute && !routeDetailsOpen && !selectedRoom && <View pointerEvents="box-none" style={[styles.routeTogglePosition, {
+        bottom: insets.bottom + 16, left: insets.left + 16, right: insets.right + 16,
+      }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Показать детали маршрута" accessibilityState={{ expanded: false }}
+          onPress={() => setRouteDetailsOpen(true)} onLayout={({ nativeEvent: { layout } }) => setRouteToggleHeight(layout.height)}
+          style={({ pressed }) => [styles.routeToggle, pressed && styles.pressed]}>
+          <MapIcon name="chevron-up" color={colors.accent} />
+          <Text style={[styles.routeButtonText, styles.routeToggleText, semiboldFont]}>Детали маршрута</Text>
+        </Pressable>
+      </View>}
+
+      {(selectedRoom || ((routeStart || routeEnd) && (!hasRoute || routeDetailsOpen))) && <View style={[styles.roomCard, {
         bottom: insets.bottom + 16, left: insets.left + 16, right: insets.right + 16,
       }]} accessibilityLiveRegion="polite">
-        <ScrollView contentContainerStyle={styles.cardContent}>
+        {hasRoute && routeDetailsOpen && <Pressable accessibilityRole="button" accessibilityLabel="Свернуть детали маршрута"
+          accessibilityState={{ expanded: true }} onPress={() => { setRouteDetailsOpen(false); frameRoute(); }}
+          style={({ pressed }) => [styles.collapseRoute, pressed && styles.pressed]}>
+          <MapIcon name="chevron-down" color={colors.accent} />
+          <Text style={[styles.routeButtonText, semiboldFont]}>Свернуть</Text>
+        </Pressable>}
+        <ScrollView style={styles.cardScroll} contentContainerStyle={styles.cardContent}>
           {selectedRoom && <>
             <View style={styles.cardRow}>
               <View style={styles.roomDetails}>
@@ -299,7 +338,7 @@ export function MapScreen({ fontsReady }: { fontsReady: boolean }) {
               </Pressable>
             </View>
           </>}
-          {(routeStart || routeEnd) && <>
+          {(routeStart || routeEnd) && (!hasRoute || routeDetailsOpen) && <>
             <View style={styles.cardRow}>
               <Pressable accessibilityRole="button" accessibilityLabel="Изменить начало и цель по номерам кабинетов"
                 onPress={() => setSearchOpen(true)} style={styles.routeSummaryButton}>
@@ -360,8 +399,7 @@ export function MapScreen({ fontsReady }: { fontsReady: boolean }) {
       {searchOpen && <RouteSearch rooms={allRooms} initialStart={routeStart} initialEnd={routeEnd}
         floors={floors} fontsReady={fontsReady} onClose={() => setSearchOpen(false)}
         onBuild={(startId, endId) => {
-          const index = floorMaps.findIndex((map) => map.rooms.some((room) => room.id === startId));
-          openFloor(index);
+          openFloor(destinationFloorIndex(startId));
           setRouteStartId(startId);
           setRouteEndId(endId);
           setSearchOpen(false);
@@ -415,7 +453,13 @@ const styles = StyleSheet.create({
   floorSelectedText: { color: colors.accent },
   contextLabel: { color: colors.secondary, fontSize: 12, lineHeight: 18 },
   roomCard: { position: 'absolute', maxHeight: '55%', padding: 16, borderRadius: 20, backgroundColor: colors.surface, ...floatingShadow },
+  routeTogglePosition: { position: 'absolute', alignItems: 'center' },
+  routeToggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48,
+    maxWidth: '100%', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 24, backgroundColor: colors.surface, ...floatingShadow },
+  routeToggleText: { flexShrink: 1 },
+  collapseRoute: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, borderRadius: 12, marginBottom: 8 },
   cardContent: { gap: 8 },
+  cardScroll: { flexShrink: 1 },
   cardRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   routeButton: { flex: 1, minHeight: 48, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.wall, alignItems: 'center', justifyContent: 'center' },
   routeButtonText: { color: colors.accent, fontSize: 15, lineHeight: 22 },

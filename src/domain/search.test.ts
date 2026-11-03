@@ -1,10 +1,37 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { floorMaps } from '../data/floor-maps.ts';
+import { destinationFloorIndex, floorMaps } from '../data/floor-maps.ts';
+import { buildingStairLinks } from '../data/philosophy-stairs.ts';
+import { findBuildingRoute } from './building-routing.ts';
 import { rooms } from '../data/philosophy.ts';
 import { philosophyGraph } from '../data/philosophy-routing.ts';
 import { findRoomRoute } from './routing.ts';
 import { exactRoomNumber, searchRooms } from './search.ts';
+
+test('этаж результата поиска определяется для кабинетов, именованных мест и входа', () => {
+  for (const [index, map] of floorMaps.entries()) {
+    for (const destination of [...map.rooms, ...map.places]) {
+      assert.equal(destinationFloorIndex(destination.id), index, destination.id);
+    }
+  }
+  assert.equal(destinationFloorIndex('missing-destination'), -1);
+});
+
+test('поиск Вход → 80 и обратно открывает этаж отправления и строит межэтажный путь', () => {
+  const destinations = floorMaps.flatMap((map) => [...map.rooms, ...map.places]);
+  for (const [from, to] of [['Вход', '80'], ['80', 'Вход']]) {
+    const start = exactRoomNumber(destinations, from), end = exactRoomNumber(destinations, to);
+    assert.ok(start && end);
+    const map = floorMaps[destinationFloorIndex(start.id)];
+    assert.ok(map);
+    assert.equal(map.floor.id, start.floorId);
+    const route = findBuildingRoute(floorMaps.map((map) => map.graph), buildingStairLinks, start.id, end.id);
+    assert.equal(route.status, 'found');
+    if (route.status !== 'found') return;
+    assert.equal(route.legs[0].floorId, start.floorId);
+    assert.equal(route.legs.at(-1)!.floorId, end.floorId);
+  }
+});
 
 test('все номера трёх этажей находятся, повторяющиеся номера сохраняют свои ID', () => {
   for (const { rooms } of floorMaps) {

@@ -31,6 +31,18 @@ export function fitImage(image: Size, viewport: Size): Size {
   return { width: image.width * ratio, height: image.height * ratio };
 }
 
+export function fitMapPoints(points: readonly Point[], viewBox: ViewBox, image: Size, viewport: Size, padding = 24): Transform | null {
+  if (!points.length || ![viewBox.width, viewBox.height, image.width, image.height,
+    viewport.width - padding * 2, viewport.height - padding * 2].every((size) => Number.isFinite(size) && size > 0)
+    || points.some((point) => !Number.isFinite(point.x) || !Number.isFinite(point.y))) return null;
+  const xs = points.map((point) => (point.x - viewBox.x) * image.width / viewBox.width - image.width / 2);
+  const ys = points.map((point) => (point.y - viewBox.y) * image.height / viewBox.height - image.height / 2);
+  const left = Math.min(...xs), right = Math.max(...xs), top = Math.min(...ys), bottom = Math.max(...ys);
+  const scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE,
+    (viewport.width - padding * 2) / (right - left), (viewport.height - padding * 2) / (bottom - top)));
+  return constrain({ scale, x: -(left + right) / 2 * scale, y: -(top + bottom) / 2 * scale }, image, viewport);
+}
+
 export function constrain(transform: Transform, image: Size, viewport: Size): Transform {
   const scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, transform.scale));
   // Оставляем край карты видимым, но разрешаем сдвигать её из-под плавающей карточки даже при 1×.

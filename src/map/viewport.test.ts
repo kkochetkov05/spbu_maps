@@ -2,9 +2,90 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  advanceGesture, constrain, fitImage, INITIAL_TRANSFORM, isTap, MAX_SCALE, moveGesture, relativeTouches, startGesture,
+  advanceGesture, constrain, fitImage, fitMapPoints, INITIAL_TRANSFORM, isTap, MAX_SCALE, moveGesture, relativeTouches, startGesture, viewportToMap,
   type Gesture, type Transform,
 } from './viewport.ts';
+import { floorMaps } from '../data/floor-maps.ts';
+import { buildingStairLinks } from '../data/philosophy-stairs.ts';
+import { findBuildingRoute } from '../domain/building-routing.ts';
+import { exactRoomNumber } from '../domain/search.ts';
+import type { Point, ViewBox } from '../domain/map.ts';
+
+function assertFramed(points: readonly Point[], box: ViewBox, viewport: { width: number; height: number }) {
+  const image = fitImage(box, { width: viewport.width - 48, height: viewport.height - 48 });
+  const transform = fitMapPoints(points, box, image, viewport);
+  assert.ok(transform);
+  assert.ok(transform.scale >= 1 && transform.scale <= MAX_SCALE);
+  const topLeft = viewportToMap({ x: 24, y: 24 }, transform, image, viewport, box);
+  const bottomRight = viewportToMap({ x: viewport.width - 24, y: viewport.height - 24 }, transform, image, viewport, box);
+  for (const point of points) {
+    assert.ok(point.x >= topLeft.x - 1e-8 && point.x <= bottomRight.x + 1e-8, `x=${point.x}`);
+    assert.ok(point.y >= topLeft.y - 1e-8 && point.y <= bottomRight.y + 1e-8, `y=${point.y}`);
+  }
+  return transform;
+}
+
+test('автомасштаб вмещает горизонтальный, вертикальный и точечный путь с отступами', () => {
+  const box = { x: 100, y: 200, width: 500, height: 300 };
+  for (const points of [
+    [{ x: 100, y: 500 }, { x: 600, y: 500 }],
+    [{ x: 590, y: 200 }, { x: 590, y: 500 }],
+    [{ x: 599, y: 499 }],
+    [{ x: 100, y: 200 }, { x: 600, y: 500 }],
+  ]) {
+    for (const viewport of [{ width: 320, height: 480 }, { width: 800, height: 240 }]) assertFramed(points, box, viewport);
+  }
+  const transform = assertFramed([{ x: 599, y: 499 }], box, { width: 320, height: 480 });
+  assert.equal(transform.scale, MAX_SCALE);
+});
+
+test('после автоподбора можно двигать карту и менять масштаб жестами', () => {
+  const box = { x: 0, y: 0, width: 500, height: 500 };
+  const image = fitImage(box, { width: viewport.width - 48, height: viewport.height - 48 });
+  const transform = assertFramed([{ x: 300, y: 300 }, { x: 340, y: 320 }],
+    box, viewport);
+  const start = gesture([touch(0, 200, 300)], transform);
+  const next = gesture([touch(0, 220, 320)], transform);
+  const moved = moveGesture(start, next, image, viewport);
+  assert.equal(moved.scale, transform.scale);
+  assert.equal(moved.x, transform.x + 20);
+  assert.equal(moved.y, transform.y + 20);
+  const pinchStart = gesture([touch(0, 150, 280), touch(1, 250, 280)], moved);
+  const pinchEnd = gesture([touch(0, 175, 280), touch(1, 225, 280)], moved);
+  assert.equal(moveGesture(pinchStart, pinchEnd, image, viewport).scale, Math.max(1, moved.scale / 2));
+});
+
+test('автомасштаб не вычисляется для пустого пути и ещё не измеренного экрана', () => {
+  const box = { x: 0, y: 0, width: 100, height: 100 };
+  assert.equal(fitMapPoints([], box, image, viewport), null);
+  assert.equal(fitMapPoints([{ x: NaN, y: 1 }], box, image, viewport), null);
+  assert.equal(fitMapPoints([{ x: 1, y: 1 }], box, image, { width: 0, height: 0 }), null);
+});
+
+test('все части реальных маршрутов этажа, рамки концов и лестницы помещаются над кнопкой', () => {
+  const destinations = floorMaps.flatMap((map) => [...map.rooms, ...map.places]);
+  const entrance = exactRoomNumber(destinations, 'Вход')!;
+  const library = floorMaps[0].places.find((place) => place.name.includes('Библиотека'))!;
+  assert.ok(library);
+  for (const end of [exactRoomNumber(destinations, '7')!, exactRoomNumber(destinations, '80')!,
+    exactRoomNumber(destinations, '125')!, library]) {
+    assert.ok(end);
+    const route = findBuildingRoute(floorMaps.map((map) => map.graph), buildingStairLinks, entrance.id, end.id);
+    assert.equal(route.status, 'found');
+    if (route.status !== 'found') continue;
+    for (const map of floorMaps) {
+      const legs = route.legs.filter((leg) => leg.floorId === map.floor.id);
+      if (!legs.length) continue;
+      const points = [
+        ...legs.flatMap((leg) => leg.points),
+        ...[entrance, end].filter((place) => place.floorId === map.floor.id).flatMap((place) => place.geometry),
+        ...map.areas.filter((area) => route.stairs.some((step) => step.from.stairId === area.id || step.to.stairId === area.id))
+          .flatMap((area) => area.geometry),
+      ];
+      for (const viewport of [{ width: 320, height: 460 }, { width: 800, height: 180 }]) assertFramed(points, map.floor.viewBox, viewport);
+    }
+  }
+});
 
 const viewport = { width: 400, height: 600 };
 const image = fitImage({ width: 1280, height: 910 }, viewport);

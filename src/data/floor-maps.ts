@@ -15,3 +15,7 @@ const maps = [
 ] as const;
 export const floorMaps = maps.map((map) => ({ ...map, rooms: withLegendDescriptions(map.rooms) }));
 export type FloorMap = typeof floorMaps[number];
+
+export function destinationFloorIndex(destinationId: string): number {
+  return floorMaps.findIndex((map) => [...map.rooms, ...map.places].some((place) => place.id === destinationId));
+}
