@@ -5,6 +5,7 @@ import {
   Image,
   Modal,
   PanResponder,
+  PixelRatio,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -25,7 +26,7 @@ import { PilotMap } from './PilotMap';
 import { RouteSearch } from './RouteSearch';
 
 import {
-  advanceGesture, constrain, fitImage, fitMapPoints, INITIAL_TRANSFORM, isTap, MAX_SCALE, MIN_SCALE, relativeTouches, viewportToMap,
+  advanceGesture, constrain, fitImage, fitMapPoints, INITIAL_TRANSFORM, isTap, MAX_SCALE, MIN_SCALE, prerenderScale, relativeTouches, viewportToMap,
   type Gesture, type Point, type Size, type Transform,
 } from './viewport';
 
@@ -84,6 +85,10 @@ export function MapScreen({ fontsReady }: { fontsReady: boolean }) {
   const image = mapSize ? fitImage(mapSize, {
     width: Math.max(0, viewport.width - routePadding * 2), height: Math.max(0, viewport.height - routePadding * 2),
   }) : { width: 0, height: 0 };
+  const renderScale = mode === 'pilot' ? prerenderScale(image, PixelRatio.get()) : 1;
+  const maxScale = mode === 'pilot' ? Math.max(MIN_SCALE, renderScale) : MAX_SCALE;
+  const renderSize = { width: image.width * renderScale, height: image.height * renderScale };
+  const displayScale = useMemo(() => Animated.divide(scale, renderScale), [scale, renderScale]);
   const mapError = mode === 'source' && imageError;
 
   function clearRoute() {
@@ -102,12 +107,12 @@ export function MapScreen({ fontsReady }: { fontsReady: boolean }) {
         ...data.areas.filter((area) => stairSteps.some((step) => step.from.stairId === area.id || step.to.stairId === area.id))
           .flatMap((area) => area.geometry),
       ] : [];
-    apply(fitMapPoints(points, floor.viewBox, image, viewport) ?? INITIAL_TRANSFORM);
+    apply(fitMapPoints(points, floor.viewBox, image, viewport, 24, maxScale) ?? INITIAL_TRANSFORM);
     tapStart.current = null;
     finishGesture();
   }
 
-  useEffect(frameRoute, [route, floorIndex, mode, viewport.width, viewport.height, image.width, image.height]);
+  useEffect(frameRoute, [route, floorIndex, mode, viewport.width, viewport.height, image.width, image.height, maxScale]);
 
   useEffect(() => {
     if (!selectedId && !routeStartId && !routeEndId) return;
@@ -121,7 +126,7 @@ export function MapScreen({ fontsReady }: { fontsReady: boolean }) {
   }, [selectedId, routeStartId, routeEndId, routeDetailsOpen]);
 
   function apply(next: Transform) {
-    current.current = constrain(next, image, viewport);
+    current.current = constrain(next, image, viewport, maxScale);
     position.setValue({ x: current.current.x, y: current.current.y });
     scale.setValue(current.current.scale);
   }
@@ -132,7 +137,7 @@ export function MapScreen({ fontsReady }: { fontsReady: boolean }) {
   }
 
   function zoom(factor: number) {
-    const nextScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, current.current.scale * factor));
+    const nextScale = Math.max(MIN_SCALE, Math.min(maxScale, current.current.scale * factor));
     const ratio = nextScale / current.current.scale;
     apply({ scale: nextScale, x: current.current.x * ratio, y: current.current.y * ratio });
     finishGesture();
@@ -161,7 +166,7 @@ export function MapScreen({ fontsReady }: { fontsReady: boolean }) {
 
   function track(event: GestureResponderEvent) {
     const touches = relativeTouches(event.nativeEvent.touches, touchOrigin.current);
-    const next = advanceGesture(gesture.current, touches, current.current, image, viewport);
+    const next = advanceGesture(gesture.current, touches, current.current, image, viewport, maxScale);
     if (!next) return;
     if (event.nativeEvent.touches.length !== 1 || (tapStart.current && !isTap(tapStart.current, next.center))) tapStart.current = null;
     gesture.current = next;
@@ -198,7 +203,7 @@ export function MapScreen({ fontsReady }: { fontsReady: boolean }) {
     onPanResponderEnd: track,
     onPanResponderRelease: release,
     onPanResponderTerminate: () => { tapStart.current = null; finishGesture(); },
-  }), [viewport.width, viewport.height, mode, floorIndex]);
+  }), [viewport.width, viewport.height, image.width, image.height, maxScale, mode, floorIndex]);
 
   return (
     <View style={styles.screen}>
@@ -251,13 +256,15 @@ export function MapScreen({ fontsReady }: { fontsReady: boolean }) {
         ) : (
           <Animated.View
             pointerEvents="none"
+            renderToHardwareTextureAndroid={mode === 'pilot'}
+            shouldRasterizeIOS={mode === 'pilot'}
             style={{
               position: 'absolute',
-              left: (viewport.width - image.width) / 2,
-              top: (viewport.height - image.height) / 2,
-              width: image.width,
-              height: image.height,
-              transform: [{ translateX: position.x }, { translateY: position.y }, { scale }],
+              left: (viewport.width - renderSize.width) / 2,
+              top: (viewport.height - renderSize.height) / 2,
+              width: renderSize.width,
+              height: renderSize.height,
+              transform: [{ translateX: position.x }, { translateY: position.y }, { scale: displayScale }],
             }}
           >
             {mode === 'pilot' ? <PilotMap data={data} selectedId={selectedId} fontsReady={fontsReady}

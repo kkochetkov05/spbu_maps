@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  advanceGesture, constrain, fitImage, fitMapPoints, INITIAL_TRANSFORM, isTap, MAX_SCALE, moveGesture, relativeTouches, startGesture, viewportToMap,
+  advanceGesture, constrain, fitImage, fitMapPoints, INITIAL_TRANSFORM, isTap, MAX_SCALE, moveGesture, prerenderScale, relativeTouches, startGesture, viewportToMap,
   type Gesture, type Transform,
 } from './viewport.ts';
 import { floorMaps } from '../data/floor-maps.ts';
@@ -10,12 +10,13 @@ import { buildingStairLinks } from '../data/philosophy-stairs.ts';
 import { findBuildingRoute } from '../domain/building-routing.ts';
 import { exactRoomNumber } from '../domain/search.ts';
 import type { Point, ViewBox } from '../domain/map.ts';
+import { roomAtPoint, roomCenter } from '../domain/map.ts';
 
-function assertFramed(points: readonly Point[], box: ViewBox, viewport: { width: number; height: number }) {
+function assertFramed(points: readonly Point[], box: ViewBox, viewport: { width: number; height: number }, maxScale = MAX_SCALE) {
   const image = fitImage(box, { width: viewport.width - 48, height: viewport.height - 48 });
-  const transform = fitMapPoints(points, box, image, viewport);
+  const transform = fitMapPoints(points, box, image, viewport, 24, maxScale);
   assert.ok(transform);
-  assert.ok(transform.scale >= 1 && transform.scale <= MAX_SCALE);
+  assert.ok(transform.scale >= 1 && transform.scale <= maxScale);
   const topLeft = viewportToMap({ x: 24, y: 24 }, transform, image, viewport, box);
   const bottomRight = viewportToMap({ x: viewport.width - 24, y: viewport.height - 24 }, transform, image, viewport, box);
   for (const point of points) {
@@ -24,6 +25,65 @@ function assertFramed(points: readonly Point[], box: ViewBox, viewport: { width:
   }
   return transform;
 }
+
+test('запас разрешения учитывает плотность экрана и ограничивает один слой 4096 px / 24 МиБ', () => {
+  for (const image of [{ width: 100, height: 60 }, { width: 400, height: 600 },
+    { width: 800, height: 240 }, { width: 2400, height: 1800 }]) {
+    for (const density of [1, 2, 2.625, 3, 4]) {
+      const scale = prerenderScale(image, density);
+      assert.ok(scale > 0 && scale <= MAX_SCALE);
+      const width = Math.ceil(image.width * density * scale - 1e-8);
+      const height = Math.ceil(image.height * density * scale - 1e-8);
+      assert.ok(width <= 4096 && height <= 4096);
+      assert.ok(width * height * 4 <= 24 * 1024 * 1024);
+    }
+  }
+  assert.equal(prerenderScale({ width: 100, height: 60 }, 1), MAX_SCALE);
+  assert.ok(prerenderScale({ width: 400, height: 600 }, 3) < prerenderScale({ width: 400, height: 600 }, 1));
+});
+
+test('до измерения карты и при некорректной плотности запас разрешения конечен', () => {
+  assert.equal(prerenderScale({ width: 0, height: 0 }, 3), 1);
+  assert.equal(prerenderScale({ width: 400, height: 600 }, NaN), 1);
+});
+
+test('повышенное разрешение не сдвигает попадания во все кабинеты и входы', () => {
+  const viewport = { width: 400, height: 600 };
+  for (const map of floorMaps) {
+    const image = fitImage(map.floor.viewBox, viewport);
+    const renderScale = prerenderScale(image, 3);
+    const destinations = [...map.rooms, ...map.places];
+    for (const scale of [1, Math.max(1, renderScale)]) {
+      const transform = { scale, x: 50, y: -60 };
+      for (const destination of destinations) {
+        const point = roomCenter(destination);
+        const screen = {
+          x: viewport.width / 2 + transform.x
+            + ((point.x - map.floor.viewBox.x) * image.width * renderScale / map.floor.viewBox.width - image.width * renderScale / 2) * scale / renderScale,
+          y: viewport.height / 2 + transform.y
+            + ((point.y - map.floor.viewBox.y) * image.height * renderScale / map.floor.viewBox.height - image.height * renderScale / 2) * scale / renderScale,
+        };
+        const recovered = viewportToMap(screen, transform, image, viewport, map.floor.viewBox);
+        assert.equal(roomAtPoint(destinations, map.floor.id, recovered)?.id, destination.id);
+      }
+    }
+  }
+});
+
+test('предел подготовленного слоя соблюдается жестами, ограничителем и автоподбором', () => {
+  const viewport = { width: 400, height: 600 };
+  const box = { x: 100, y: 200, width: 500, height: 300 };
+  const image = fitImage(box, { width: viewport.width - 48, height: viewport.height - 48 });
+  const cap = Math.max(1, prerenderScale(image, 3));
+  assert.ok(cap < MAX_SCALE);
+  assert.equal(constrain({ x: 0, y: 0, scale: 100 }, image, viewport, cap).scale, cap);
+  let step = advanceGesture(null, [touch(0, 150, 300), touch(1, 250, 300)], INITIAL_TRANSFORM, image, viewport, cap)!;
+  step = advanceGesture(step, [touch(0, -500, 300), touch(1, 900, 300)], step.transform, image, viewport, cap)!;
+  assert.equal(step.transform.scale, cap);
+  step = advanceGesture(step, [touch(0, -490, 300), touch(1, 890, 300)], step.transform, image, viewport, cap)!;
+  assert.ok(step.transform.scale < cap);
+  assert.equal(assertFramed([{ x: 500, y: 400 }], box, viewport, cap).scale, cap);
+});
 
 test('автомасштаб вмещает горизонтальный, вертикальный и точечный путь с отступами', () => {
   const box = { x: 100, y: 200, width: 500, height: 300 };
@@ -82,7 +142,11 @@ test('все части реальных маршрутов этажа, рамк
         ...map.areas.filter((area) => route.stairs.some((step) => step.from.stairId === area.id || step.to.stairId === area.id))
           .flatMap((area) => area.geometry),
       ];
-      for (const viewport of [{ width: 320, height: 460 }, { width: 800, height: 180 }]) assertFramed(points, map.floor.viewBox, viewport);
+      for (const viewport of [{ width: 320, height: 460 }, { width: 800, height: 180 }]) {
+        assertFramed(points, map.floor.viewBox, viewport);
+        const image = fitImage(map.floor.viewBox, { width: viewport.width - 48, height: viewport.height - 48 });
+        assertFramed(points, map.floor.viewBox, viewport, Math.max(1, prerenderScale(image, 3)));
+      }
     }
   }
 });
