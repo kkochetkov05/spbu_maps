@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { floorMaps } from '../data/floor-maps.ts';
+import { sociologyMaps } from '../data/sociology-smolny.ts';
 import { areas, floor, rooms } from '../data/philosophy.ts';
 import { containsPoint, roomAtPoint, roomCenter, roomNumberSize, type Point } from '../domain/map.ts';
 import { symbolPaths, symbolPlacement, SYMBOL_PADDING } from './symbols.ts';
@@ -78,4 +79,13 @@ test('кабинет 23 выбирается отдельно от 24, подп�
   assert.equal(roomAtPoint(rooms, floor.id, center)?.id, room.id);
   assert.ok(roomNumberSize(room) > 0 && roomNumberSize(room) < 8);
   assert.equal(areas.some((a) => a.id === 'phil-f2-unknown-se'), false);
+});
+
+test('значки социологии имеют отступ от стен, включая вход и единственную лестницу 4 этажа', () => {
+  for (const map of sociologyMaps) for (const symbol of map.symbols) {
+    const shape = [...map.areas, ...map.places].find(s => s.id === symbol.id)!;
+    assertFits(shape.geometry, symbol);
+  }
+  assert.equal(sociologyMaps[3].symbols.length, 1);
+  assert.equal(sociologyMaps[3].symbols[0].kind, 'stairs');
 });

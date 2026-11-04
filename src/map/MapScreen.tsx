@@ -17,36 +17,48 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MapIcon } from '../ui/MapIcon';
 import { colors, floatingShadow, fonts } from '../ui/theme';
-import { department } from '../data/philosophy';
-import { destinationFloorIndex, floorMaps } from '../data/floor-maps';
-import { destinationTitle, roomAtPoint, selectionAfterTap } from '../domain/map';
+import { destinationFloorIndex } from '../data/floor-maps';
+import type { BuildingMap } from '../data/buildings';
+import { mapSources } from './map-sources';
+import { destinationTitle, isEntrance, roomAtPoint, roomCenter, selectionAfterTap } from '../domain/map';
 import { findBuildingRoute } from '../domain/building-routing';
-import { buildingStairLinks } from '../data/philosophy-stairs';
 import { PilotMap } from './PilotMap';
+import { EntranceMarker } from './EntranceMarker';
 import { RouteSearch } from './RouteSearch';
+import { StartScreen } from './StartScreen';
+import { BuildingChoice } from './BuildingChoice';
+import { DropdownHost, MapDropdown } from './MapDropdown';
 
 import {
   advanceGesture, constrain, fitImage, fitMapPoints, INITIAL_TRANSFORM, isTap, MAX_SCALE, MIN_SCALE, prerenderScale, relativeTouches, viewportToMap,
   type Gesture, type Point, type Size, type Transform,
 } from './viewport';
 
-const allRooms = floorMaps.flatMap((map) => [...map.rooms, ...map.places]);
-const floors = floorMaps.map((map) => map.floor);
-const graphs = floorMaps.map((map) => map.graph);
-const floorLabel = (id: string) => floors.find((floor) => floor.id === id)?.label ?? 'Этаж не указан';
-const roomLabel = (room: typeof allRooms[number]) => `${destinationTitle(room)} (${[floorLabel(room.floorId), room.section].filter(Boolean).join(', ')})`;
-
-const source = require('../../assets/faculty-plan.jpg');
-const sourceAsset = Image.resolveAssetSource(source);
-const sourceSize = sourceAsset?.width && sourceAsset?.height
-  ? { width: sourceAsset.width, height: sourceAsset.height }
-  : undefined;
-
 export function MapScreen({ fontsReady }: { fontsReady: boolean }) {
+  const [dataset, setDataset] = useState<BuildingMap | null>(null);
+  return <DropdownHost>{dataset ? <BuildingMapScreen key={dataset.building.id} fontsReady={fontsReady}
+    dataset={dataset} onChoose={setDataset} /> : <StartScreen fontsReady={fontsReady} onChoose={setDataset} />}</DropdownHost>;
+}
+
+function BuildingMapScreen({ fontsReady, dataset, onChoose }: {
+  fontsReady: boolean; dataset: BuildingMap;
+  onChoose: (dataset: BuildingMap) => void;
+}) {
+  const floorMaps = dataset.maps;
+  const allRooms = useMemo(() => floorMaps.flatMap((map) => [...map.rooms, ...map.places]), [floorMaps]);
+  const floors = useMemo(() => floorMaps.map(map => map.floor), [floorMaps]);
+  const graphs = useMemo(() => floorMaps.map(map => map.graph), [floorMaps]);
+  const buildingStairLinks = dataset.stairLinks;
+  const floorLabel = (id: string) => floors.find(floor => floor.id === id)?.label ?? 'Этаж не указан';
+  const roomLabel = (room: typeof allRooms[number]) => `${destinationTitle(room)} (${[floorLabel(room.floorId), room.section].filter(Boolean).join(', ')})`;
   const insets = useSafeAreaInsets();
   const [infoOpen, setInfoOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [floorIndex, setFloorIndex] = useState(0);
+  const sources = mapSources[dataset.building.id];
+  const source = sources[sources.length === 1 ? 0 : floorIndex];
+  const sourceAsset = Image.resolveAssetSource(source);
+  const sourceSize = sourceAsset?.width && sourceAsset?.height ? { width: sourceAsset.width, height: sourceAsset.height } : undefined;
   const data = floorMaps[floorIndex];
   const { floor, rooms: numberedRooms, places } = data;
   const rooms = [...numberedRooms, ...places];
@@ -58,7 +70,7 @@ export function MapScreen({ fontsReady }: { fontsReady: boolean }) {
   const routeStart = allRooms.find((room) => room.id === routeStartId);
   const routeEnd = allRooms.find((room) => room.id === routeEndId);
   const route = useMemo(() => routeStartId && routeEndId
-    ? findBuildingRoute(graphs, buildingStairLinks, routeStartId, routeEndId) : null, [routeStartId, routeEndId]);
+    ? findBuildingRoute(graphs, buildingStairLinks, routeStartId, routeEndId) : null, [routeStartId, routeEndId, graphs, buildingStairLinks]);
   const hasRoute = route?.status === 'found';
   const [routeDetailsOpen, setRouteDetailsOpen] = useState(false);
   const [routeToggleHeight, setRouteToggleHeight] = useState(48);
@@ -102,7 +114,7 @@ export function MapScreen({ fontsReady }: { fontsReady: boolean }) {
     setRouteEndId(endId);
     setSelectedId(null);
     setRouteDetailsOpen(false);
-    if (startId && endId) openFloor(destinationFloorIndex(startId));
+    if (startId && endId) openFloor(destinationFloorIndex(startId, floorMaps));
   }
 
   function frameRoute() {
@@ -161,13 +173,14 @@ export function MapScreen({ fontsReady }: { fontsReady: boolean }) {
     if (next === mode) frameRoute();
     else reset();
     setInfoOpen(false);
+    setImageError(!sourceSize);
   }
 
-  function openFloor(index: number) {
+  function openFloor(index: number, nextMode: 'pilot' | 'source' = 'pilot') {
     if (!floorMaps[index]) return;
     setFloorIndex(index);
     setRouteDetailsOpen(false);
-    openMap('pilot');
+    openMap(nextMode);
   }
 
   function track(event: GestureResponderEvent) {
@@ -281,21 +294,29 @@ export function MapScreen({ fontsReady }: { fontsReady: boolean }) {
         )}
       </View>
 
+      {mode === 'pilot' && image.width > 0 && <View pointerEvents="box-none" style={[styles.viewport, {
+        top: insets.top + headerHeight + 24,
+        bottom: insets.bottom + 16 + (hasRoute ? routeToggleHeight + 12 : 0),
+        left: insets.left, right: insets.right,
+      }]}>
+        {places.filter(isEntrance).map(entrance => <EntranceMarker key={entrance.id} point={roomCenter(entrance)}
+          image={image} viewport={viewport} viewBox={floor.viewBox} position={position} scale={scale} fontsReady={fontsReady}
+          selected={entrance.id === selectedId || entrance.id === routeStartId || entrance.id === routeEndId}
+          onPress={() => setSelectedId(previous => selectionAfterTap(previous, entrance.id))} />)}
+      </View>}
+
       <View
         style={[styles.header, { top: insets.top + 12, left: insets.left + 16, right: insets.right + 16 }]}
         pointerEvents="box-none"
         onLayout={({ nativeEvent: { layout } }) => setHeaderHeight(layout.height)}
       >
-        <View style={styles.buildingPill}>
-          <Text accessibilityRole="header" style={[styles.buildingName, semiboldFont]}>{department.name}</Text>
-          {mode === 'pilot' ? <View style={styles.floorChoices}>
-            {floorMaps.map((item, index) => <Pressable key={item.floor.id} accessibilityRole="button"
-              accessibilityLabel={`Показать ${item.floor.label}`} accessibilityState={{ selected: index === floorIndex }}
-              onPress={() => { if (index !== floorIndex) openFloor(index); }}
-              style={({ pressed }) => [styles.floorChoice, index === floorIndex && styles.floorSelected, pressed && styles.pressed]}>
-              <Text style={[styles.floorText, index === floorIndex && styles.floorSelectedText, regularFont]}>{item.floor.label}</Text>
-            </Pressable>)}
-          </View> : <Text style={[styles.contextLabel, regularFont]}>Полная схема</Text>}
+        <View style={styles.contextChoices}>
+          <BuildingChoice value={dataset} onChoose={onChoose} fontsReady={fontsReady} />
+          {(mode === 'pilot' || sources.length > 1) && <View style={styles.floorMenu}>
+            <MapDropdown label={floor.label} value={floor.id} fontsReady={fontsReady}
+              options={floors.map(item => ({ id: item.id, label: item.label }))}
+              onSelect={id => { const index = floors.findIndex(item => item.id === id); if (index !== floorIndex) openFloor(index, mode); }} />
+          </View>}
         </View>
         <View style={styles.headerActions}>
         <View style={styles.infoButton}>
@@ -391,14 +412,13 @@ export function MapScreen({ fontsReady }: { fontsReady: boolean }) {
               <MapButton icon="close" label="Закрыть сведения о карте" onPress={() => setInfoOpen(false)} />
             </View>
             <ScrollView contentContainerStyle={styles.infoContent}>
-              <Text style={[styles.sheetSubtitle, semiboldFont]}>Институт философии</Text>
-              <Text style={[styles.body, regularFont]}>Санкт-Петербург, Менделеевская линия, д. 5</Text>
-              {floorMaps.map((item, index) => <Pressable key={item.floor.id} accessibilityRole="radio"
-                accessibilityState={{ checked: mode === 'pilot' && floorIndex === index }} onPress={() => openFloor(index)}
+              <Text style={[styles.sheetSubtitle, semiboldFont]}>{dataset.infoTitle}</Text>
+              {dataset.address && <Text style={[styles.body, regularFont]}>{dataset.address}</Text>}
+              <Pressable accessibilityRole="radio" accessibilityState={{ checked: mode === 'pilot' }} onPress={() => openMap('pilot')}
                 style={({ pressed }) => [styles.mapOption, pressed && styles.pressed]}>
-                <View style={styles.radioRing}>{mode === 'pilot' && floorIndex === index && <View style={styles.radioDot} />}</View>
-                <Text style={[styles.optionLabel, regularFont]}>{item.floor.label}</Text>
-              </Pressable>)}
+                <View style={styles.radioRing}>{mode === 'pilot' && <View style={styles.radioDot} />}</View>
+                <Text style={[styles.optionLabel, regularFont]}>Карта этажа</Text>
+              </Pressable>
               {(['source'] as const).map((option) => <Pressable key={option} accessibilityRole="radio"
                 accessibilityState={{ checked: mode === option }} onPress={() => openMap(option)}
                 style={({ pressed }) => [styles.mapOption, pressed && styles.pressed]}>
@@ -442,8 +462,8 @@ const styles = StyleSheet.create({
   viewport: { position: 'absolute', overflow: 'hidden' },
   image: { width: '100%', height: '100%' },
   header: { position: 'absolute', flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
-  buildingPill: { flexShrink: 1, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 24, backgroundColor: colors.surface, ...floatingShadow },
-  buildingName: { color: colors.text, fontSize: 14, lineHeight: 21 },
+  contextChoices: { flexShrink: 1, alignItems: 'flex-start', gap: 8 },
+  floorMenu: { maxWidth: '100%' },
   infoButton: { backgroundColor: colors.surface, borderRadius: 24, ...floatingShadow },
   headerActions: { flexDirection: 'row', gap: 8 },
   iconButton: { width: 48, minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
@@ -457,12 +477,6 @@ const styles = StyleSheet.create({
   infoContent: { gap: 16, paddingBottom: 8 },
   sheetSubtitle: { color: colors.text, fontSize: 17, lineHeight: 26 },
   body: { color: colors.secondary, fontSize: 15, lineHeight: 24 },
-  floorChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 4 },
-  floorChoice: { minHeight: 48, minWidth: 64, paddingHorizontal: 8, justifyContent: 'center', alignItems: 'center', borderRadius: 12 },
-  floorSelected: { backgroundColor: colors.separator },
-  floorText: { color: colors.secondary, fontSize: 12, lineHeight: 18 },
-  floorSelectedText: { color: colors.accent },
-  contextLabel: { color: colors.secondary, fontSize: 12, lineHeight: 18 },
   roomCard: { position: 'absolute', maxHeight: '55%', padding: 16, borderRadius: 20, backgroundColor: colors.surface, ...floatingShadow },
   routeTogglePosition: { position: 'absolute', alignItems: 'center' },
   routeToggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48,

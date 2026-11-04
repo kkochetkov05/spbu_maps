@@ -1,27 +1,26 @@
 import { writeFileSync } from 'node:fs';
-import { areaLabels } from '../src/data/philosophy.ts';
-import { floorMaps } from '../src/data/floor-maps.ts';
+import { buildings } from '../src/data/buildings.ts';
 import { isEntrance, mapLabelSize, polygonPoints, roomCenter, roomNumberSize } from '../src/domain/map.ts';
 import { colors } from '../src/ui/theme.ts';
 import { symbolPaths, SYMBOL_STROKE } from '../src/map/symbols.ts';
 
-for (const { floor, areas, rooms, floorPath, symbols, places } of floorMaps) {
+for (const { floor, areas, rooms, floorPath, symbols, places, areaLabels, numberLabelSize } of buildings.flatMap(b => b.maps)) {
   const { x, y, width, height } = floor.viewBox;
   const areaElements = areas.map((area) => {
     const center = roomCenter(area);
     const transform = area.kind === 'stairs' || area.kind === 'hall' ? ` transform="rotate(-90 ${center.x} ${center.y})"` : '';
-    return `  <g id="${area.id}"><polygon points="${polygonPoints(area.geometry)}" fill="${colors.surface}" stroke="${colors.wall}" stroke-width="0.8"/><text x="${center.x}" y="${center.y}" text-anchor="middle" dominant-baseline="central"${transform} font-family="sans-serif" font-size="5.5" fill="${colors.secondary}">${areaLabels[area.kind]}</text></g>`;
+    return `  <g id="${area.id}">${area.walkable ? '' : `<polygon points="${polygonPoints(area.geometry)}" fill="${colors.surface}" stroke="${colors.wall}" stroke-width="0.8"/>`}<text x="${center.x}" y="${center.y}" text-anchor="middle" dominant-baseline="central"${transform} font-family="sans-serif" font-size="5.5" fill="${colors.secondary}">${areaLabels[area.kind] ?? ''}</text></g>`;
   });
   const elements = rooms.map((room) => {
     const center = roomCenter(room);
     const rotation = room.labelRotation ? ` transform="rotate(${room.labelRotation} ${center.x} ${center.y})"` : '';
-    const numberSize = roomNumberSize(room);
+    const numberSize = roomNumberSize(room, numberLabelSize);
     return `  <g id="${room.id}"><polygon points="${polygonPoints(room.geometry)}" fill="${colors.surface}" stroke="${colors.wall}" stroke-width="0.8"/><text${rotation} x="${center.x}" y="${center.y + numberSize * 0.3125}" text-anchor="middle" font-family="sans-serif" font-size="${numberSize}" fill="${colors.text}">${room.number}</text></g>`;
   });
   const placeElements = places.filter((place) => !isEntrance(place)).map((place) => {
     const center = roomCenter(place);
     const rotation = place.labelRotation ? ` transform="rotate(${place.labelRotation} ${center.x} ${center.y})"` : '';
-    return `<g id="${place.id}"><polygon points="${polygonPoints(place.geometry)}" fill="${colors.surface}" stroke="${colors.wall}" stroke-width="0.8"/><text x="${center.x}" y="${center.y}" text-anchor="middle" dominant-baseline="central"${rotation} font-family="sans-serif" font-size="${mapLabelSize(place, place.name, 5.5)}" fill="${colors.text}">${place.name}</text></g>`;
+    return `<g id="${place.id}"><polygon points="${polygonPoints(place.geometry)}" fill="${colors.surface}" stroke="${colors.wall}" stroke-width="0.8"/><text x="${center.x}" y="${center.y}" text-anchor="middle" dominant-baseline="central"${rotation} font-family="sans-serif" font-size="${mapLabelSize(place, place.name, 5.5)}" fill="${colors.text}">${symbols.some(s => s.id === place.id) ? '' : place.name}</text></g>`;
   });
   const iconElements = symbols.filter((s) => s.kind !== 'entrance').map((symbol) =>
     `  <g transform="translate(${symbol.center.x - symbol.size / 2} ${symbol.center.y - symbol.size / 2}) scale(${symbol.size / 24})"><path d="${symbolPaths[symbol.kind]}" fill="none" stroke="${colors.secondary}" stroke-width="${SYMBOL_STROKE}" stroke-linecap="round" stroke-linejoin="round"/></g>`);

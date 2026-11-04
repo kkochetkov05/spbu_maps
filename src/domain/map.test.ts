@@ -5,6 +5,8 @@ import { areas, building, courtyard, department, floor, floorPath, outline, room
 import { containsPoint, polygonPoints, roomAtPoint, roomCenter, roomNumberSize, selectionAfterTap } from './map.ts';
 import type { Point } from './map.ts';
 import { floorMaps } from '../data/floor-maps.ts';
+import { buildings } from '../data/buildings.ts';
+const registeredMaps = buildings.flatMap(b => b.maps);
 import { fitImage, viewportToMap } from '../map/viewport.ts';
 
 test('66 помещений второго этажа имеют уникальные ID, этаж и происхождение; координаты внутри viewBox', () => {
@@ -70,7 +72,7 @@ test('стены верхнего ряда прямые, стыки совпад
 });
 
 test('после масштаба/переноса и в двух ориентациях каждая экранная точка выбирает ту же комнату', () => {
-  for (const { floor, rooms } of floorMaps) for (const viewport of [{ width: 390, height: 680 }, { width: 760, height: 250 }]) {
+  for (const { floor, rooms } of registeredMaps) for (const viewport of [{ width: 390, height: 680 }, { width: 760, height: 250 }]) {
     const image = fitImage(floor.viewBox, viewport);
     for (const transform of [{ scale: 1, x: 0, y: 0 }, { scale: 2.5, x: -110, y: 40 }, { scale: 8, x: 350, y: -120 }]) {
       for (const room of rooms) {
@@ -100,7 +102,7 @@ test('повторное касание комнаты снимает выбор
 });
 
 test('контрольный SVG соответствует единственному набору геометрии и не содержит растра', () => {
-  for (const { floor, rooms, areas, places, floorPath } of floorMaps) {
+  for (const { floor, rooms, areas, places, floorPath } of registeredMaps) {
   const svg = readFileSync(new URL('../../' + floor.resource, import.meta.url), 'utf8');
   assert.equal(svg.includes('<image'), false);
   assert.ok(svg.includes('fill-rule="evenodd"'));
@@ -108,7 +110,7 @@ test('контрольный SVG соответствует единственн
   assert.equal((svg.match(/<g id=/g) ?? []).length, rooms.length + areas.length + places.length);
   for (const room of [...rooms, ...areas]) {
     assert.ok(svg.includes(`id="${room.id}"`));
-    assert.ok(svg.includes(`points="${polygonPoints(room.geometry)}"`));
+    if (!('walkable' in room && room.walkable)) assert.ok(svg.includes(`points="${polygonPoints(room.geometry)}"`));
   }
   }
 });
@@ -151,7 +153,7 @@ test('проверка наложений учитывает невыпуклы�
 });
 
 test('помещения и служебные фигуры не пересекаются, не заходят во двор и не выходят за фасад', () => {
-  for (const { rooms, areas, places, outlines, courtyard } of floorMaps) {
+  for (const { rooms, areas, places, outlines, courtyard } of registeredMaps) {
   const shapes = [...rooms, ...areas, ...places.filter((p) => p.kind !== 'entrance')];
   assert.equal(new Set(shapes.map((s) => s.id)).size, shapes.length);
   for (let i = 0; i < shapes.length; i++) {

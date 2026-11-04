@@ -19,6 +19,13 @@ export function isTap(start: Point, end: Point): boolean {
   return Math.hypot(end.x - start.x, end.y - start.y) <= 8;
 }
 
+export function mapPointOffset(point: Point, image: Size, viewBox: ViewBox): Point {
+  return {
+    x: (point.x - viewBox.x) * image.width / viewBox.width - image.width / 2,
+    y: (point.y - viewBox.y) * image.height / viewBox.height - image.height / 2,
+  };
+}
+
 export function viewportToMap(point: Point, transform: Transform, image: Size, viewport: Size, viewBox: ViewBox): Point {
   return {
     x: viewBox.x + ((point.x - viewport.width / 2 - transform.x) / transform.scale + image.width / 2) * viewBox.width / image.width,

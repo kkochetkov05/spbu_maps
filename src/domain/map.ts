@@ -1,4 +1,10 @@
 export type Point = { x: number; y: number };
+export type MapArea = {
+  id: string;
+  geometry: readonly Point[];
+  kind: 'stairs' | 'toilet-male' | 'toilet-female' | 'hall' | 'unknown' | 'cloakroom';
+  walkable?: boolean;
+};
 export type ViewBox = Point & { width: number; height: number };
 
 export type Department = { id: string; name: string };
@@ -77,4 +83,4 @@ export function mapLabelSize(room: Pick<Room, 'geometry' | 'labelRotation'>, tex
   return Math.min(maxSize, (labelWidth - 2) / (text.length * 0.65), labelHeight - 2);
 }
 
-export const roomNumberSize = (room: Room) => mapLabelSize(room, room.number);
+export const roomNumberSize = (room: Room, maxSize = 8) => mapLabelSize(room, room.number, maxSize);

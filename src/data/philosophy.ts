@@ -1,5 +1,6 @@
 import { atX, atY, betweenX, betweenY, betweenWalls, intersection, wall, type Wall } from './map-geometry.ts';
-import type { Building, Department, Floor, Point, Room } from '../domain/map.ts';
+import type { Building, Department, Floor, Point, Room, MapArea } from '../domain/map.ts';
+export type { MapArea } from '../domain/map.ts';
 
 export const department: Department = { id: 'philosophy', name: 'Факультет философии' };
 export const building: Building = {
@@ -75,11 +76,6 @@ export const rooms: readonly Room[] = [
 ];
 
 // Ненумерованные фигуры не попадают в каталог помещений и не получают выдуманных номеров.
-export type MapArea = {
-  id: string;
-  geometry: readonly Point[];
-  kind: 'stairs' | 'toilet-male' | 'toilet-female' | 'hall' | 'unknown' | 'cloakroom';
-};
 export const areas: readonly MapArea[] = [
   { id: 'phil-f2-stairs-nw', kind: 'stairs', geometry: betweenX(northLower, courtTop, 544, 565) },
   { id: 'phil-f2-stairs-ne', kind: 'stairs', geometry: betweenX(northLower, courtTop, 701, 718) },

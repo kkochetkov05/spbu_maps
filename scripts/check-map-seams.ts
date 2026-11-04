@@ -1,12 +1,12 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { floorMaps } from '../src/data/floor-maps.ts';
+import { buildings } from '../src/data/buildings.ts';
 import { findNarrowGaps } from '../src/domain/map-seams.ts';
 import { polygonPoints } from '../src/domain/map.ts';
 
 const directory = new URL('../dist/review/seams/', import.meta.url);
 mkdirSync(directory, { recursive: true });
-const reports = floorMaps.map((map) => {
-  const shapes = [...map.rooms, ...map.areas, ...map.places.filter((p) => p.kind !== 'entrance')];
+const reports = buildings.flatMap(b => b.maps).map((map) => {
+  const shapes = [...map.rooms, ...map.areas.filter(a => !a.walkable), ...map.places.filter((p) => p.kind !== 'entrance')];
   const gaps = findNarrowGaps(map.outlines, map.courtyard, shapes);
   const { x, y, width, height } = map.floor.viewBox;
   const polygons = [...map.outlines, ...shapes.map((s) => s.geometry), ...(map.courtyard.length ? [map.courtyard] : [])];
@@ -15,9 +15,9 @@ ${polygons.map((p) => `<polygon points="${polygonPoints(p)}" fill="none" stroke=
 ${gaps.map((g, i) => `<circle cx="${g.at.x}" cy="${g.at.y}" r="2" fill="none" stroke="#CA0610" stroke-width="0.5"/><text x="${g.at.x + 2}" y="${g.at.y}" font-size="4" fill="#CA0610">${i + 1}</text>`).join('\n')}
 </svg>`;
   writeFileSync(new URL(`${map.floor.id}.svg`, directory), svg);
-  console.log(`${map.floor.label}: ${gaps.length} подозрительных стыков`);
+  console.log(`${map.floor.buildingId} / ${map.floor.label}: ${gaps.length} подозрительных стыков`);
   for (const gap of gaps) console.log(`  ${gap.a}[${gap.edgeA}] / ${gap.b}[${gap.edgeB}]: ${gap.width.toFixed(4)} @ ${gap.at.x.toFixed(2)},${gap.at.y.toFixed(2)}`);
-  return { floorId: map.floor.id, maxWidth: 2, gaps };
+  return { buildingId: map.floor.buildingId, floorId: map.floor.id, maxWidth: 2, gaps };
 });
 writeFileSync(new URL('report.json', directory), JSON.stringify(reports, null, 2) + '\n');
 if (reports.some((r) => r.gaps.length)) process.exitCode = 1;

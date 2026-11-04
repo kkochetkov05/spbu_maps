@@ -1,4 +1,5 @@
-import type { Place, Point } from '../domain/map.ts';
+import type { Floor, MapArea, Place, Point, Room } from '../domain/map.ts';
+import type { FloorGraph } from '../domain/routing.ts';
 import * as first from './philosophy-floor1.ts';
 import { graph as firstGraph } from './philosophy-floor1-routing.ts';
 import * as second from './philosophy.ts';
@@ -13,9 +14,15 @@ const maps = [
   { ...second, outlines: [second.outline], places: [] as readonly Place[], symbols: createServiceSymbols(second.areas), graph: philosophyGraph },
   { ...third, outlines: [third.outline], places: [] as readonly Place[], symbols: createServiceSymbols(third.areas), graph },
 ] as const;
-export const floorMaps = maps.map((map) => ({ ...map, rooms: withLegendDescriptions(map.rooms) }));
-export type FloorMap = typeof floorMaps[number];
+export type FloorMap = {
+  floor: Floor; outlines: readonly (readonly Point[])[]; courtyard: readonly Point[]; floorPath: string;
+  rooms: readonly Room[]; places: readonly Place[]; areas: readonly MapArea[];
+  symbols: ReturnType<typeof createServiceSymbols>; graph: FloorGraph;
+  areaLabels: Partial<Record<MapArea['kind'], string>>;
+  numberLabelSize?: number;
+};
+export const floorMaps: readonly FloorMap[] = maps.map((map) => ({ ...map, rooms: withLegendDescriptions(map.rooms), areaLabels: second.areaLabels }));
 
-export function destinationFloorIndex(destinationId: string): number {
-  return floorMaps.findIndex((map) => [...map.rooms, ...map.places].some((place) => place.id === destinationId));
+export function destinationFloorIndex(destinationId: string, maps: readonly FloorMap[] = floorMaps): number {
+  return maps.findIndex((map) => [...map.rooms, ...map.places].some((place) => place.id === destinationId));
 }

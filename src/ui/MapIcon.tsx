@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-type IconName = 'info' | 'close' | 'search' | 'chevron-up' | 'chevron-down';
+type IconName = 'info' | 'close' | 'search' | 'chevron-up' | 'chevron-down' | 'check';
 
 export function MapIcon({ name, color }: { name: IconName; color: string }) {
   return (
@@ -18,6 +18,7 @@ export function MapIcon({ name, color }: { name: IconName; color: string }) {
         <View style={[styles.searchCircle, { borderColor: color }]} />
         <View style={[styles.searchHandle, { backgroundColor: color }]} />
       </>}
+      {name === 'check' && <View style={[styles.check, { borderColor: color }]} />}
       {(name === 'chevron-up' || name === 'chevron-down') && <View style={[styles.chevron, {
         borderColor: color, transform: [{ rotate: name === 'chevron-up' ? '-135deg' : '45deg' }],
       }]} />}
@@ -27,6 +28,7 @@ export function MapIcon({ name, color }: { name: IconName; color: string }) {
 
 const styles = StyleSheet.create({
   icon: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
+  check: { width: 7, height: 13, borderRightWidth: 2, borderBottomWidth: 2, transform: [{ rotate: '45deg' }] },
   chevron: { width: 10, height: 10, borderRightWidth: 2, borderBottomWidth: 2 },
   horizontal: { position: 'absolute', width: 18, height: 2, borderRadius: 1 },
   circle: { position: 'absolute', width: 20, height: 20, borderWidth: 2, borderRadius: 10 },

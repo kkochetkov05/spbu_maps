@@ -1,4 +1,4 @@
-import type { MapArea } from '../data/philosophy.ts';
+import type { MapArea } from '../domain/map.ts';
 import { containsPoint, type Point, type Place } from '../domain/map.ts';
 
 // Собственные пиктограммы в квадрате 24×24, включая запас под обводку.

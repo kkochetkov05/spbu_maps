@@ -4,6 +4,7 @@ export const colors = {
   text: '#202124',
   secondary: '#62666B',
   accent: '#CA0610',
+  emblem: '#5B6771',
   separator: '#E5E8EA',
   wall: '#A8ADB4',
   corridor: '#D3D9DD',
