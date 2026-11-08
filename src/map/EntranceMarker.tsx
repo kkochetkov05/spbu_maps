@@ -27,7 +27,7 @@ export function EntranceMarker({ point, image, viewport, viewBox, position, scal
       </View>
     </Pressable>
     <View pointerEvents="none" style={styles.label}>
-      <Text style={[styles.text, fontsReady && { fontFamily: fonts.semibold }]}>Вход</Text>
+      <Text numberOfLines={1} style={[styles.text, fontsReady && { fontFamily: fonts.semibold }]}>Вход</Text>
     </View>
   </Animated.View>;
 }
@@ -38,7 +38,7 @@ const styles = StyleSheet.create({
   circle: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 16,
     backgroundColor: colors.surface, ...floatingShadow },
   selected: { borderColor: colors.accent, borderWidth: 2 },
-  label: { position: 'absolute', top: 44, alignSelf: 'center', paddingHorizontal: 8, paddingVertical: 2,
+  label: { position: 'absolute', top: 44, left: -56, width: 160, alignItems: 'center' },
+  text: { color: colors.accent, fontSize: 13, lineHeight: 20, paddingHorizontal: 8, paddingVertical: 2,
     borderRadius: 12, backgroundColor: colors.surface, ...floatingShadow },
-  text: { color: colors.accent, fontSize: 13, lineHeight: 20 },
 });

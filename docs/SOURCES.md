@@ -1,5 +1,9 @@
 # Проверенные источники
 
+## Ориентация iOS Modal — 06.11.2026
+
+Для исправления поиска и «О карте» проверены [Modal RN 0.88 — supportedOrientations](https://reactnative.dev/docs/0.88/modal#supportedorientations) через Context7 и установленный React Native 0.88.0 (`Modal.js`, generated Props). По умолчанию Modal поддерживает portrait; список дополнительно ограничен Info.plist приложения. В полноэкранных/прозрачных окнах явно разрешены portrait и обе landscape. Визуальный результат относится к iPhone Simulator.
+
 ## Подготовленный слой карты — 04.11.2026
 
 Через Context7 прочитаны официальные материалы React Native 0.88: [кэширование View на Android/iOS](https://reactnative.dev/docs/view#rendertohardwaretextureandroid), [PixelRatio](https://reactnative.dev/docs/pixelratio) и [Animated](https://reactnative.dev/docs/animated). API сверены с установленными типами/кодом. Кэширование слоя допускает повторное использование при трансформациях, но требует памяти; документация рекомендует измерять затраты и освобождать кэш, когда он не нужен. Эксперимент удерживает его только в активном векторном режиме для повторных жестов; см. ARCHITECTURE.md.

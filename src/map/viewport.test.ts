@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  advanceGesture, constrain, fitImage, fitMapPoints, INITIAL_TRANSFORM, isTap, MAX_SCALE, moveGesture, prerenderScale, relativeTouches, startGesture, viewportToMap,
+  advanceGesture, constrain, fitImage, fitMapPoints, INITIAL_TRANSFORM, isTap, MAX_DETAIL_SCALE, MAX_SCALE, moveGesture, prerenderScale, relativeTouches, startGesture, viewportToMap,
   type Gesture, type Transform,
 } from './viewport.ts';
 import { floorMaps } from '../data/floor-maps.ts';
@@ -25,6 +25,13 @@ function assertFramed(points: readonly Point[], box: ViewBox, viewport: { width:
   }
   return transform;
 }
+
+test('приближение до 16× не требует увеличения бюджета подготовленного слоя', () => {
+  const viewport={width:400,height:600},box={x:35,y:105,width:772,height:385};
+  const image=fitImage(box,viewport),next={x:-200,y:90,scale:MAX_DETAIL_SCALE};
+  assert.ok(MAX_DETAIL_SCALE>prerenderScale(image,3));
+  assert.equal(constrain(next,image,viewport,MAX_DETAIL_SCALE).scale,MAX_DETAIL_SCALE);
+});
 
 test('запас разрешения учитывает плотность экрана и ограничивает один слой 4096 px / 24 МиБ', () => {
   for (const image of [{ width: 100, height: 60 }, { width: 400, height: 600 },

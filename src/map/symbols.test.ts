@@ -1,3 +1,5 @@
+import { buildings } from '../data/buildings.ts';
+import { galernayaDraftMaps } from '../data/galernaya-unconfirmed.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -88,4 +90,12 @@ test('значки социологии имеют отступ от стен, �
   }
   assert.equal(sociologyMaps[3].symbols.length, 1);
   assert.equal(sociologyMaps[3].symbols[0].kind, 'stairs');
+});
+
+test('значки всех дополнительных наборов и черновика не перекрывают границы фигур',()=>{
+ const added=buildings.filter(b=>['vo22-unconfirmed','politics-smolny','international-smolny'].includes(b.building.id));
+ for(const map of [...added.flatMap(b=>b.maps),...galernayaDraftMaps])for(const symbol of map.symbols){
+  const shape=[...map.areas,...map.places].find(s=>s.id===symbol.id)!;
+  assertFits(shape.geometry,symbol);
+ }
 });

@@ -13,6 +13,7 @@ export type Gesture = {
 
 export const MIN_SCALE = 1;
 export const MAX_SCALE = 8;
+export const MAX_DETAIL_SCALE = 16;
 export const INITIAL_TRANSFORM: Transform = { x: 0, y: 0, scale: 1 };
 
 export function isTap(start: Point, end: Point): boolean {

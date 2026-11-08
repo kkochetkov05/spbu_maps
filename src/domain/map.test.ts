@@ -1,3 +1,4 @@
+import { galernayaDraftMaps } from '../data/galernaya-unconfirmed.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -6,7 +7,8 @@ import { containsPoint, polygonPoints, roomAtPoint, roomCenter, roomNumberSize, 
 import type { Point } from './map.ts';
 import { floorMaps } from '../data/floor-maps.ts';
 import { buildings } from '../data/buildings.ts';
-const registeredMaps = buildings.flatMap(b => b.maps);
+import { unlocatedMaps } from '../data/oriental-unlocated.ts';
+const registeredMaps = [...buildings.flatMap(b => b.maps),...unlocatedMaps,...galernayaDraftMaps];
 import { fitImage, viewportToMap } from '../map/viewport.ts';
 
 test('66 помещений второго этажа имеют уникальные ID, этаж и происхождение; координаты внутри viewBox', () => {

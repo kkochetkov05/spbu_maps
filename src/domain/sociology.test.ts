@@ -112,7 +112,8 @@ test('каждая предварительная пара лестниц раб
 });
 
 test('реестр разделяет подразделения и здания, поиск/граф не смешивают одноимённые помещения', () => {
-  assert.equal(departments.length,2);
+  assert.ok(departments.some(d=>d.id==='sociology'));
+  assert.ok(departments.some(d=>d.id==='philosophy'));
   for(const d of departments) assert.equal(departmentBuildings(d.id).length,1);
   assert.deepEqual(departmentBuildings('unknown'),[]);
   const philosophy=buildings[0];

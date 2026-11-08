@@ -1,0 +1,23 @@
+appId: ru.spbumaps.prototype
+name: Startup gestures and orientation
+---
+- launchApp:
+    clearState: true
+- setOrientation: PORTRAIT
+- assertVisible: "Карты СПбГУ"
+- assertVisible: "Герб СПбГУ"
+- takeScreenshot: .local-testing/start-before-swipe
+- swipe:
+    start: 50%, 70%
+    end: 50%, 30%
+- assertVisible: "Карты СПбГУ"
+- takeScreenshot: .local-testing/start-after-swipe
+- swipe:
+    start: 50%, 30%
+    end: 50%, 70%
+- assertVisible: "Карты СПбГУ"
+- setOrientation: LANDSCAPE_LEFT
+- assertVisible: "Карты СПбГУ"
+- assertVisible: "Выбрать здание"
+- takeScreenshot: .local-testing/start-landscape
+- setOrientation: PORTRAIT

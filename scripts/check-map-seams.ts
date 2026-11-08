@@ -1,11 +1,13 @@
+import { galernayaDraftMaps } from '../src/data/galernaya-unconfirmed.ts';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { unlocatedMaps } from '../src/data/oriental-unlocated.ts';
 import { buildings } from '../src/data/buildings.ts';
 import { findNarrowGaps } from '../src/domain/map-seams.ts';
 import { polygonPoints } from '../src/domain/map.ts';
 
 const directory = new URL('../dist/review/seams/', import.meta.url);
 mkdirSync(directory, { recursive: true });
-const reports = buildings.flatMap(b => b.maps).map((map) => {
+const reports = [...buildings.flatMap(b => b.maps),...unlocatedMaps,...galernayaDraftMaps].map((map) => {
   const shapes = [...map.rooms, ...map.areas.filter(a => !a.walkable), ...map.places.filter((p) => p.kind !== 'entrance')];
   const gaps = findNarrowGaps(map.outlines, map.courtyard, shapes);
   const { x, y, width, height } = map.floor.viewBox;

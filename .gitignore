@@ -27,3 +27,6 @@ credentials.json
 *.p8
 *.p12
 *.mobileprovision
+
+# Local native builds and UI test artifacts
+.local-testing/

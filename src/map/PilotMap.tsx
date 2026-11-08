@@ -1,8 +1,8 @@
-import Svg, { Circle, G, Path, Polygon, Polyline, Text } from 'react-native-svg';
+import Svg, { Circle, ClipPath, G, Path, Polygon, Polyline, Text } from 'react-native-svg';
 
 import type { FloorLeg } from '../domain/building-routing';
 import type { FloorMap } from '../data/floor-maps';
-import { containsPoint, isEntrance, mapLabelSize, polygonPoints, roomCenter, roomNumberSize } from '../domain/map';
+import { containsPoint, isEntrance, placeNameSize, polygonPoints, roomCenter, roomNumberSize } from '../domain/map';
 import { colors, fonts } from '../ui/theme';
 import { symbolPaths, SYMBOL_STROKE } from './symbols';
 
@@ -33,7 +33,7 @@ export function PilotMap({ data, selectedId, routeStartId, routeEndId, fontsRead
           <Polygon points={polygonPoints(place.geometry)} fill={colors.surface} stroke={colors.wall} strokeWidth={0.8} />
           {!symbols.some(s => s.id === place.id) && <Text x={center.x} y={center.y} textAnchor="middle" alignmentBaseline="central"
             transform={place.labelRotation ? `rotate(${place.labelRotation} ${center.x} ${center.y})` : undefined}
-            fontFamily={fontsReady ? fonts.regular : undefined} fontSize={mapLabelSize(place, place.name, 5.5)} fill={colors.text}>{place.name}</Text>}
+            fontFamily={fontsReady ? fonts.regular : undefined} fontSize={placeNameSize(place, data.numberLabelSize)} fill={colors.text}>{place.name}</Text>}
         </G>;
       })}
       {symbols.filter((symbol) => symbol.kind !== 'entrance').map((symbol) => <G key={`${symbol.id}-icon`}
@@ -48,8 +48,11 @@ export function PilotMap({ data, selectedId, routeStartId, routeEndId, fontsRead
           <G key={room.id} id={room.id}>
             <Polygon points={polygonPoints(room.geometry)} fill={colors.surface}
               stroke={colors.wall} strokeWidth={0.8} />
-            <Text transform={room.labelRotation ? `rotate(${room.labelRotation} ${center.x} ${center.y})` : undefined} x={center.x} y={center.y + numberSize * 0.3125} textAnchor="middle" fill={colors.text} fontSize={numberSize}
-              fontFamily={fontsReady ? fonts.semibold : undefined}>{room.number}</Text>
+            <ClipPath id={`base-label-${room.id}`}><Polygon points={polygonPoints(room.geometry)} /></ClipPath>
+            <G clipPath={`url(#base-label-${room.id})`}>
+              <Text transform={room.labelRotation ? `rotate(${room.labelRotation} ${center.x} ${center.y})` : undefined} x={center.x} y={center.y + numberSize * 0.3125} textAnchor="middle" fill={colors.text} fontSize={numberSize}
+                fontFamily={fontsReady ? fonts.semibold : undefined}>{room.number}</Text>
+            </G>
           </G>
         );
       })}

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="44 29 881 927">
+    <path d="M 54,39 L 439,39 L 439,198 L 236,198 L 236,488 L 314,488 L 314,568 L 236,568 L 236,758 L 308,758 L 308,676 L 661,676 L 661,758 L 733,758 L 733,198 L 530,198 L 530,39 L 915,39 L 915,198 L 891,198 L 891,758 L 915,758 L 915,915 L 661,915 L 661,946 L 308,946 L 308,915 L 54,915 L 54,758 L 78,758 L 78,198 L 54,198 Z" fill="#D3D9DD" fill-rule="evenodd" stroke="#A8ADB4" stroke-width="0.8"/>
+    <g id="oriental-unlocated-f4-unknown-nw"><polygon points="236,39 439,39 439,198 236,198" fill="#FFFFFF" stroke="#A8ADB4" stroke-width="0.8"/><text x="337.5" y="118.5" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="5.5" fill="#62666B"></text></g>
+  <g id="oriental-unlocated-f4-unknown-ne"><polygon points="530,39 915,39 915,198 530,198" fill="#FFFFFF" stroke="#A8ADB4" stroke-width="0.8"/><text x="722.5" y="118.5" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="5.5" fill="#62666B"></text></g>
+  <g id="oriental-unlocated-f4-olympus"><polygon points="54,39 236,39 236,488 314,488 314,568 236,568 236,915 54,915 54,758 78,758 78,198 54,198" fill="#FFFFFF" stroke="#A8ADB4" stroke-width="0.8"/><text x="162" y="494.3333333333333" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="12.375" fill="#202124">Олимп (1о–16о)</text></g>
+<g id="oriental-unlocated-f4-polygon"><polygon points="236,758 308,758 308,676 661,676 661,758 733,758 733,915 661,915 661,946 308,946 308,915 236,915" fill="#FFFFFF" stroke="#A8ADB4" stroke-width="0.8"/><text x="484.5" y="828" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="12.375" fill="#202124">Полигон (1п–15п)</text></g>
+<g id="oriental-unlocated-f4-high-school"><polygon points="733,198 891,198 891,758 915,758 915,915 733,915" fill="#FFFFFF" stroke="#A8ADB4" stroke-width="0.8"/><text x="846.3333333333334" y="623.6666666666666" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="5.8414931281354505" fill="#202124">Высшая школа (1вш–20вш)</text></g>
+
+
+
+  </svg>

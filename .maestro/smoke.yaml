@@ -1,0 +1,42 @@
+appId: ru.spbumaps.prototype
+name: Buildings, floors and cross-floor route
+---
+- launchApp:
+    clearState: true
+- setOrientation: PORTRAIT
+- assertVisible: "Карты СПбГУ"
+- tapOn: "Выбрать здание"
+- takeScreenshot: .local-testing/building-menu
+- tapOn: ".*Институт философии.*"
+- assertVisible: "1 этаж"
+- tapOn: "1 этаж"
+- tapOn: "2 этаж"
+- assertVisible: "2 этаж"
+- tapOn: "Найти помещение или вход и построить маршрут"
+- tapOn: "Кабинет или вход отправления"
+- inputText: "68"
+- tapOn: ".*Выбрать помещение 68, 2 этаж.*"
+- tapOn: "Кабинет или вход назначения"
+- inputText: "125"
+- tapOn: ".*Выбрать помещение 125, 3 этаж.*"
+- tapOn: "Построить маршрут"
+- tapOn: "Показать детали маршрута"
+- assertVisible: "Путь показан пунктиром."
+- takeScreenshot: .local-testing/route-floor2
+- tapOn: "Показать 3 этаж"
+- assertVisible: "3 этаж"
+- tapOn: "Показать детали маршрута"
+- assertVisible: "Сбросить маршрут"
+- takeScreenshot: .local-testing/route-floor3
+- tapOn: "Сбросить маршрут"
+- tapOn: "Институт философии"
+- tapOn: ".*Факультет социологии.*"
+- assertVisible: "1 этаж"
+- assertNotVisible: "Сбросить маршрут"
+- tapOn: "1 этаж"
+- tapOn: "4 этаж"
+- assertVisible: "4 этаж"
+- takeScreenshot: .local-testing/sociology-floor4
+- stopApp
+- launchApp
+- assertVisible: "Карты СПбГУ"

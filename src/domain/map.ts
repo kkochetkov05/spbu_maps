@@ -2,7 +2,7 @@ export type Point = { x: number; y: number };
 export type MapArea = {
   id: string;
   geometry: readonly Point[];
-  kind: 'stairs' | 'toilet-male' | 'toilet-female' | 'hall' | 'unknown' | 'cloakroom';
+  kind: 'stairs' | 'toilet' | 'toilet-male' | 'toilet-female' | 'hall' | 'unknown' | 'cloakroom';
   walkable?: boolean;
 };
 export type ViewBox = Point & { width: number; height: number };
@@ -30,7 +30,7 @@ export type Room = {
   source: { file: string; verification: 'image-only'; checkedAt: string };
 };
 
-export type Place = Omit<Room, 'number'> & { kind: 'facility' | 'entrance'; name: string; number?: never };
+export type Place = Omit<Room, 'number'> & { kind: 'facility' | 'entrance' | 'toilet' | 'cloakroom'; name: string; number?: never };
 export type Destination = Room | Place;
 export function destinationTitle(destination: Destination): string {
   return destination.number ?? destination.name!;
@@ -75,12 +75,42 @@ export function polygonPoints(points: readonly Point[]): string {
   return points.map((p) => `${p.x},${p.y}`).join(' ');
 }
 
-export function mapLabelSize(room: Pick<Room, 'geometry' | 'labelRotation'>, text: string, maxSize = 8): number {
+export function mapLabelSize(room: Pick<Room, 'geometry' | 'labelPoint' | 'labelRotation'>, text: string, maxSize = 8): number {
   const width = Math.max(...room.geometry.map((p) => p.x)) - Math.min(...room.geometry.map((p) => p.x));
   const height = Math.max(...room.geometry.map((p) => p.y)) - Math.min(...room.geometry.map((p) => p.y));
   const labelWidth = room.labelRotation ? height : width;
   const labelHeight = room.labelRotation ? width : height;
-  return Math.min(maxSize, (labelWidth - 2) / (text.length * 0.65), labelHeight - 2);
+  const center = roomCenter(room);
+  function fits(size: number) {
+    const halfWidth = (room.labelRotation ? size : size * text.length * 0.65) / 2 + 1;
+    const halfHeight = (room.labelRotation ? size * text.length * 0.65 : size) / 2 + 1;
+    const left = center.x - halfWidth, right = center.x + halfWidth;
+    const top = center.y - halfHeight, bottom = center.y + halfHeight;
+    if (![left, right].every(x => [top, bottom].every(y => containsPoint(room.geometry, { x, y })))) return false;
+    // Углы могут попасть внутрь, а выемка — пересечь середину текста.
+    return !room.geometry.some((a, i) => {
+      const b = room.geometry[(i + 1) % room.geometry.length];
+      let from = 0, to = 1;
+      for (const [start, delta, low, high] of [[a.x, b.x - a.x, left, right], [a.y, b.y - a.y, top, bottom]]) {
+        if (delta === 0) { if (start <= low || start >= high) return false; }
+        else {
+          const t1 = (low - start) / delta, t2 = (high - start) / delta;
+          from = Math.max(from, Math.min(t1, t2));
+          to = Math.min(to, Math.max(t1, t2));
+        }
+      }
+      return from < to - 1e-8;
+    });
+  }
+  let low = 0, high = Math.max(0, Math.min(maxSize, (labelWidth - 2) / (Math.max(1, text.length) * 0.65), labelHeight - 2));
+  if (fits(high)) return high;
+  for (let i = 0; i < 14; i++) {
+    const size = (low + high) / 2;
+    if (fits(size)) low = size;
+    else high = size;
+  }
+  return low;
 }
 
 export const roomNumberSize = (room: Room, maxSize = 8) => mapLabelSize(room, room.number, maxSize);
+export const placeNameSize = (place: Place, numberSize = 8) => mapLabelSize(place, place.name, Math.max(5.5, numberSize * 5.5 / 8));

@@ -56,8 +56,8 @@ export function DropdownHost({ children }: { children: ReactNode }) {
               onPress={() => { setMenu(null); menu.request.onSelect(option.id); }}
               style={({ pressed }) => [styles.option, menu.request.value === option.id && styles.selected, pressed && styles.pressed]}>
               <View style={styles.optionContent}>
-                <Text style={[styles.optionText, menu.request.value === option.id && styles.selectedText, regularFont]}>{option.label}</Text>
-                {option.detail && <Text style={[styles.detail, regularFont]}>{option.detail}</Text>}
+                <Text maxFontSizeMultiplier={2} style={[styles.optionText, menu.request.value === option.id && styles.selectedText, regularFont]}>{option.label}</Text>
+                {option.detail && <Text maxFontSizeMultiplier={2} style={[styles.detail, regularFont]}>{option.detail}</Text>}
               </View>
               <View style={styles.indicator}>{menu.request.value === option.id && <MapIcon name="check" color={colors.accent} />}</View>
             </Pressable>)}
@@ -79,7 +79,7 @@ export function MapDropdown({ label, options, value, onSelect, fontsReady }: {
     accessibilityState={{ expanded: host.activeId === id }}
     onPress={() => { if (trigger.current) host.open({ id, trigger: trigger.current, options, value, onSelect, fontsReady }); }}
     style={({ pressed }) => [styles.trigger, pressed && styles.pressed]}>
-    <Text style={[styles.label, fontsReady && { fontFamily: fonts.regular }]}>{label}</Text>
+    <Text numberOfLines={2} maxFontSizeMultiplier={1.5} style={[styles.label, fontsReady && { fontFamily: fonts.regular }]}>{label}</Text>
     <MapIcon name="chevron-down" color={colors.secondary} />
   </Pressable>;
 }

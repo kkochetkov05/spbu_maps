@@ -30,7 +30,7 @@ import { BuildingChoice } from './BuildingChoice';
 import { DropdownHost, MapDropdown } from './MapDropdown';
 
 import {
-  advanceGesture, constrain, fitImage, fitMapPoints, INITIAL_TRANSFORM, isTap, MAX_SCALE, MIN_SCALE, prerenderScale, relativeTouches, viewportToMap,
+  advanceGesture, constrain, fitImage, fitMapPoints, INITIAL_TRANSFORM, isTap, MAX_DETAIL_SCALE, MAX_SCALE, MIN_SCALE, prerenderScale, relativeTouches, viewportToMap,
   type Gesture, type Point, type Size, type Transform,
 } from './viewport';
 
@@ -98,7 +98,7 @@ function BuildingMapScreen({ fontsReady, dataset, onChoose }: {
     width: Math.max(0, viewport.width - routePadding * 2), height: Math.max(0, viewport.height - routePadding * 2),
   }) : { width: 0, height: 0 };
   const renderScale = mode === 'pilot' ? prerenderScale(image, PixelRatio.get()) : 1;
-  const maxScale = mode === 'pilot' ? Math.max(MIN_SCALE, renderScale) : MAX_SCALE;
+  const maxScale = mode === 'pilot' ? MAX_DETAIL_SCALE : MAX_SCALE;
   const renderSize = { width: image.width * renderScale, height: image.height * renderScale };
   const displayScale = useMemo(() => Animated.divide(scale, renderScale), [scale, renderScale]);
   const mapError = mode === 'source' && imageError;
@@ -239,7 +239,7 @@ function BuildingMapScreen({ fontsReady, dataset, onChoose }: {
         }}
         accessible
         accessibilityRole="image"
-        accessibilityLabel={mapError ? 'Не удалось открыть план.' : mode === 'pilot' ? `${floor.label}. ${rooms.length} объектов карты. Четыре лестницы. Туалеты обозначены значками.` : 'Исходный план трех этажей'}
+        accessibilityLabel={mapError ? 'Не удалось открыть план.' : mode === 'pilot' ? `${floor.label}. ${rooms.length} объектов карты. ${data.areas.filter(a => a.kind === 'stairs').length} лестничных площадок. Туалеты обозначены значками.` : 'Исходный план здания'}
         accessibilityHint="Разведите пальцы для увеличения. Масштаб, перемещение и общий вид также доступны в действиях."
         accessibilityValue={{ text: `${Math.round(transform.scale * 100)} процентов${selectedRoom ? `, помещение ${destinationTitle(selectedRoom)}` : ''}` }}
         accessibilityActions={[
@@ -335,7 +335,7 @@ function BuildingMapScreen({ fontsReady, dataset, onChoose }: {
           onPress={() => setRouteDetailsOpen(true)} onLayout={({ nativeEvent: { layout } }) => setRouteToggleHeight(layout.height)}
           style={({ pressed }) => [styles.routeToggle, pressed && styles.pressed]}>
           <MapIcon name="chevron-up" color={colors.accent} />
-          <Text style={[styles.routeButtonText, styles.routeToggleText, semiboldFont]}>Детали маршрута</Text>
+          <Text maxFontSizeMultiplier={2} style={[styles.routeButtonText, styles.routeToggleText, semiboldFont]}>Детали маршрута</Text>
         </Pressable>
       </View>}
 
@@ -346,13 +346,13 @@ function BuildingMapScreen({ fontsReady, dataset, onChoose }: {
           accessibilityState={{ expanded: true }} onPress={() => { setRouteDetailsOpen(false); frameRoute(); }}
           style={({ pressed }) => [styles.collapseRoute, pressed && styles.pressed]}>
           <MapIcon name="chevron-down" color={colors.accent} />
-          <Text style={[styles.routeButtonText, semiboldFont]}>Свернуть</Text>
+          <Text maxFontSizeMultiplier={2} style={[styles.routeButtonText, semiboldFont]}>Свернуть</Text>
         </Pressable>}
         <ScrollView style={styles.cardScroll} contentContainerStyle={styles.cardContent}>
           {selectedRoom && <>
             <View style={styles.cardRow}>
               <View style={styles.roomDetails}>
-                <Text accessibilityRole="header" style={[styles.sheetSubtitle, semiboldFont]}>{selectedRoom.number ? `Помещение ${selectedRoom.number}` : selectedRoom.name}</Text>
+                <Text maxFontSizeMultiplier={2} accessibilityRole="header" style={[styles.sheetSubtitle, semiboldFont]}>{selectedRoom.number ? `Помещение ${selectedRoom.number}` : selectedRoom.name}</Text>
                 {selectedRoom.number && selectedRoom.name && <Text style={[styles.body, regularFont]}>{selectedRoom.name}</Text>}
                 {selectedRoom.description && selectedRoom.description !== selectedRoom.name && <Text style={[styles.body, regularFont]}>{selectedRoom.description}</Text>}
                 <Text style={[styles.body, regularFont]}>{[floor.label, selectedRoom.section].filter(Boolean).join(' · ')}</Text>
@@ -363,12 +363,12 @@ function BuildingMapScreen({ fontsReady, dataset, onChoose }: {
               <Pressable accessibilityRole="button" accessibilityLabel={`Начать маршрут от помещения ${destinationTitle(selectedRoom)}`}
                 onPress={() => chooseRoute(selectedRoom.id, routeEndId)}
                 style={({ pressed }) => [styles.routeButton, pressed && styles.pressed]}>
-                <Text style={[styles.routeButtonText, semiboldFont]}>Отсюда</Text>
+                <Text maxFontSizeMultiplier={2} style={[styles.routeButtonText, semiboldFont]}>Отсюда</Text>
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel={`Построить маршрут к помещению ${destinationTitle(selectedRoom)}`}
                 onPress={() => chooseRoute(routeStartId, selectedRoom.id)}
                 style={({ pressed }) => [styles.routeButton, pressed && styles.pressed]}>
-                <Text style={[styles.routeButtonText, semiboldFont]}>Сюда</Text>
+                <Text maxFontSizeMultiplier={2} style={[styles.routeButtonText, semiboldFont]}>Сюда</Text>
               </Pressable>
             </View>
           </>}
@@ -376,7 +376,7 @@ function BuildingMapScreen({ fontsReady, dataset, onChoose }: {
             <View style={styles.cardRow}>
               <Pressable accessibilityRole="button" accessibilityLabel="Изменить начало и цель по номерам кабинетов"
                 onPress={() => setSearchOpen(true)} style={styles.routeSummaryButton}>
-                <Text style={[styles.routeSummary, semiboldFont]}>{routeStart ? roomLabel(routeStart) : 'Начало'} → {routeEnd ? roomLabel(routeEnd) : 'Цель'}</Text>
+                <Text maxFontSizeMultiplier={2} style={[styles.routeSummary, semiboldFont]}>{routeStart ? roomLabel(routeStart) : 'Начало'} → {routeEnd ? roomLabel(routeEnd) : 'Цель'}</Text>
               </Pressable>
               <MapButton icon="close" label="Сбросить маршрут" onPress={clearRoute} />
             </View>
@@ -390,7 +390,7 @@ function BuildingMapScreen({ fontsReady, dataset, onChoose }: {
                   : `Продолжение пути: ${step.label} (${floorLabel(step.from.floorId)} → ${floorLabel(step.to.floorId)}).`}</Text>
                 <Pressable accessibilityRole="button" onPress={() => openFloor(floorMaps.findIndex((map) => map.floor.id === otherId))}
                   style={({ pressed }) => [styles.routeButton, pressed && styles.pressed]}>
-                  <Text style={[styles.routeButtonText, semiboldFont]}>Показать {floorLabel(otherId)}</Text>
+                  <Text maxFontSizeMultiplier={2} style={[styles.routeButtonText, semiboldFont]}>Показать {floorLabel(otherId)}</Text>
                 </Pressable>
               </View>;
             })}
@@ -398,7 +398,7 @@ function BuildingMapScreen({ fontsReady, dataset, onChoose }: {
         </ScrollView>
       </View>}
 
-      <Modal visible={infoOpen} transparent statusBarTranslucent navigationBarTranslucent
+      <Modal visible={infoOpen} supportedOrientations={['portrait', 'landscape-left', 'landscape-right']} transparent statusBarTranslucent navigationBarTranslucent
         animationType="none" onRequestClose={() => setInfoOpen(false)}>
         <View style={styles.modal}>
           <Pressable style={styles.backdrop} accessibilityRole="button" accessibilityLabel="Закрыть сведения о карте" onPress={() => setInfoOpen(false)} />

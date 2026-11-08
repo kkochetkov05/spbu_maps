@@ -97,5 +97,5 @@ export const areas: readonly MapArea[] = [
 ];
 
 export const areaLabels: Record<MapArea['kind'], string> = {
-  stairs: '', 'toilet-male': '', 'toilet-female': '', hall: 'Холл лектория', unknown: '', cloakroom: '',
+  stairs: '', toilet: '', 'toilet-male': '', 'toilet-female': '', hall: 'Холл лектория', unknown: '', cloakroom: '',
 };

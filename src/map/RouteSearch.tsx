@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import {
   FlatList, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable,
-  StyleSheet, Text, TextInput, View, type TextInputInstance,
+  StyleSheet, Text, TextInput, View, useWindowDimensions, type TextInputInstance,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Floor, Destination } from '../domain/map';
@@ -21,6 +21,7 @@ export function RouteSearch({ rooms, initialStart, initialEnd, floors, fontsRead
 }) {
   const floorLabel = (room: Destination) => floors.find((f) => f.id === room.floorId)?.label ?? 'Этаж не указан';
   const insets = useSafeAreaInsets();
+  const { fontScale } = useWindowDimensions();
   const [active, setActive] = useState<Endpoint>(initialStart ? 'end' : 'start');
   const [startQuery, setStartQuery] = useState(initialStart ? destinationTitle(initialStart) : '');
   const [endQuery, setEndQuery] = useState(initialEnd ? destinationTitle(initialEnd) : '');
@@ -46,36 +47,36 @@ export function RouteSearch({ rooms, initialStart, initialEnd, floors, fontsRead
     }
   }
 
-  return <Modal visible statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
+  return <Modal visible supportedOrientations={['portrait', 'landscape-left', 'landscape-right']} statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <View style={[styles.content, {
         paddingTop: insets.top + 8, paddingBottom: Math.max(insets.bottom, 12),
         paddingLeft: insets.left + 16, paddingRight: insets.right + 16,
       }]}>
         <View style={styles.header}>
-          <Text accessibilityRole="header" style={[styles.title, semibold]}>Маршрут</Text>
+          <Text maxFontSizeMultiplier={1.5} accessibilityRole="header" style={[styles.title, semibold]}>Маршрут</Text>
           <Pressable accessibilityRole="button" onPress={onClose} style={styles.cancel}>
-            <Text style={[styles.cancelText, regular]}>Отменить</Text>
+            <Text maxFontSizeMultiplier={1.5} style={[styles.cancelText, regular]}>Отменить</Text>
           </Pressable>
         </View>
         <FlatList data={results} keyExtractor={(room) => room.id} style={styles.results}
           ListHeaderComponent={<View style={styles.form}>
-            <View style={[styles.field, active === 'start' && styles.activeField]}>
-              <Text style={[styles.fieldLabel, regular]}>Откуда</Text>
+            <View style={[styles.field, fontScale > 1.5 && styles.stackedField, active === 'start' && styles.activeField]}>
+              <Text maxFontSizeMultiplier={2} style={[styles.fieldLabel, fontScale > 1.5 && styles.stackedLabel, regular]}>Откуда</Text>
               <TextInput ref={startInput} value={startQuery} onFocus={() => setActive('start')}
                 onChangeText={(value) => { setStartQuery(value); setStartChoice(undefined); }}
                 accessibilityLabel="Кабинет или вход отправления" placeholder="Номер или название" placeholderTextColor={colors.secondary}
-                autoFocus={!initialStart} autoCorrect={false} autoCapitalize="none" selectTextOnFocus
+                autoFocus={!initialStart} autoCorrect={false} autoCapitalize="none" selectTextOnFocus maxFontSizeMultiplier={2}
                 returnKeyType="next" onSubmitEditing={() => endInput.current?.focus()}
                 style={[styles.input, regular]} />
             </View>
             {start && <Text style={[styles.coverage, regular]}>Откуда: {destinationTitle(start)} · {[floorLabel(start), start.section].filter(Boolean).join(' · ')}</Text>}
-            <View style={[styles.field, active === 'end' && styles.activeField]}>
-              <Text style={[styles.fieldLabel, regular]}>Куда</Text>
+            <View style={[styles.field, fontScale > 1.5 && styles.stackedField, active === 'end' && styles.activeField]}>
+              <Text maxFontSizeMultiplier={2} style={[styles.fieldLabel, fontScale > 1.5 && styles.stackedLabel, regular]}>Куда</Text>
               <TextInput ref={endInput} value={endQuery} onFocus={() => setActive('end')}
                 onChangeText={(value) => { setEndQuery(value); setEndChoice(undefined); }}
                 accessibilityLabel="Кабинет или вход назначения" placeholder="Номер или название" placeholderTextColor={colors.secondary}
-                autoFocus={Boolean(initialStart)} autoCorrect={false} autoCapitalize="none" selectTextOnFocus
+                autoFocus={Boolean(initialStart)} autoCorrect={false} autoCapitalize="none" selectTextOnFocus maxFontSizeMultiplier={2}
                 returnKeyType="done" onSubmitEditing={() => Keyboard.dismiss()}
                 style={[styles.input, regular]} />
             </View>
@@ -96,7 +97,7 @@ export function RouteSearch({ rooms, initialStart, initialEnd, floors, fontsRead
           accessibilityState={{ disabled: !start || !end }}
           onPress={() => { if (start && end) { Keyboard.dismiss(); onBuild(start.id, end.id); } }}
           style={({ pressed }) => [styles.build, (!start || !end) && styles.disabled, pressed && styles.buildPressed]}>
-          <Text style={[styles.buildText, semibold]}>Построить маршрут</Text>
+          <Text maxFontSizeMultiplier={2} style={[styles.buildText, semibold]}>Построить маршрут</Text>
         </Pressable>
       </View>
     </KeyboardAvoidingView>
@@ -112,6 +113,8 @@ const styles = StyleSheet.create({
   cancelText: { color: colors.accent, fontSize: 15, lineHeight: 22 },
   field: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 56, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.wall, borderRadius: 12 },
   activeField: { borderColor: colors.accent },
+  stackedField: { flexDirection: 'column', alignItems: 'stretch', paddingVertical: 8 },
+  stackedLabel: { width: 'auto' },
   fieldLabel: { width: 60, color: colors.secondary, fontSize: 14, lineHeight: 22 },
   input: { flex: 1, minHeight: 48, paddingVertical: 8, color: colors.text, fontSize: 16 },
   coverage: { color: colors.secondary, fontSize: 12, lineHeight: 18, marginVertical: 4 },

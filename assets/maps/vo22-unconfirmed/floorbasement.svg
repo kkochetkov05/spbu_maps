@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="50 605 215 300">
+    <path d="M 65,620 L 250,620 L 250,780 L 140,780 L 140,890 L 65,890 Z" fill="#D3D9DD" fill-rule="evenodd" stroke="#A8ADB4" stroke-width="0.8"/>
+    <g id="vo22-unconfirmed-fbasement-stairs-basement"><polygon points="65,780 140,780 140,890 65,890" fill="#FFFFFF" stroke="#A8ADB4" stroke-width="0.8"/><text x="102.5" y="835" text-anchor="middle" dominant-baseline="central" transform="rotate(-90 102.5 835)" font-family="sans-serif" font-size="5.5" fill="#62666B"></text></g>
+  <g id="vo22-unconfirmed-fbasement-unknown-basement"><polygon points="65,700 215,700 215,740 65,740" fill="#FFFFFF" stroke="#A8ADB4" stroke-width="0.8"/><text x="140" y="720" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="5.5" fill="#62666B"></text></g>
+  <g id="vo22-unconfirmed-fbasement-subscription"><polygon points="65,620 250,620 250,700 65,700" fill="#FFFFFF" stroke="#A8ADB4" stroke-width="0.8"/><text x="157.5" y="660" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="12.375" fill="#202124">Научный абонемент</text></g>
+    <g transform="translate(93.5 826) scale(0.75)"><path d="M3 21h6v-6h6V9h6V3 M3 15 15 3" fill="none" stroke="#62666B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></g>
+
+
+  </svg>
