@@ -8,6 +8,18 @@ import { sociologyMaps } from '../data/sociology-smolny.ts';
 import { areas, floor, rooms } from '../data/philosophy.ts';
 import { containsPoint, roomAtPoint, roomCenter, roomNumberSize, type Point } from '../domain/map.ts';
 import { symbolPaths, symbolPlacement, SYMBOL_PADDING } from './symbols.ts';
+import { unlocatedMaps } from '../data/oriental-unlocated.ts';
+
+test('все размеченные столовые имеют общий значок и сохраняются в каталоге', () => {
+  for (const map of [...buildings.flatMap(b => b.maps), ...galernayaDraftMaps, ...unlocatedMaps]) {
+    for (const place of map.places.filter(p => p.name === 'Столовая')) {
+      const symbol = map.symbols.find(s => s.id === place.id);
+      assert.ok(symbol, place.id);
+      assert.equal(symbol.kind, 'canteen');
+      assertFits(place.geometry, symbol);
+    }
+  }
+});
 
 function assertFits(polygon: readonly Point[], placement: NonNullable<ReturnType<typeof symbolPlacement>>) {
   const { center, size } = placement;
@@ -55,7 +67,7 @@ test('невыпуклые Г- и П-образные контуры: значо
 
 test('четыре лестницы и два разных туалета имеют безопасные иконки и тот же контрольный SVG', () => {
   for (const { areas, places, floor, symbols: serviceSymbols } of floorMaps) {
-  assert.equal(serviceSymbols.length, floor.id === 'floor-1' ? 9 : 6);
+  assert.equal(serviceSymbols.length, floor.id === 'floor-1' ? 10 : 6);
   const svg = readFileSync(new URL('../../' + floor.resource, import.meta.url), 'utf8');
   for (const symbol of serviceSymbols) {
     const area = [...areas, ...places].find((a) => a.id === symbol.id);

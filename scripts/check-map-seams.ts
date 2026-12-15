@@ -8,7 +8,7 @@ import { polygonPoints } from '../src/domain/map.ts';
 const directory = new URL('../dist/review/seams/', import.meta.url);
 mkdirSync(directory, { recursive: true });
 const reports = [...buildings.flatMap(b => b.maps),...unlocatedMaps,...galernayaDraftMaps].map((map) => {
-  const shapes = [...map.rooms, ...map.areas.filter(a => !a.walkable), ...map.places.filter((p) => p.kind !== 'entrance')];
+  const shapes = [...map.rooms, ...map.areas.filter(a => !a.walkable), ...map.places.filter((p) => p.kind !== 'entrance' && !p.walkable)];
   const gaps = findNarrowGaps(map.outlines, map.courtyard, shapes);
   const { x, y, width, height } = map.floor.viewBox;
   const polygons = [...map.outlines, ...shapes.map((s) => s.geometry), ...(map.courtyard.length ? [map.courtyard] : [])];

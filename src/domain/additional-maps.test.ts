@@ -37,7 +37,7 @@ test('Смольный: три подъезда не смешаны, источ�
 test('международные отношения: общие контуры ищутся по отдельным номерам; 314 и пустые фигуры не выдуманы',()=>{
  const first=internationalMaps[0].rooms,third=internationalMaps[2].rooms;
  for(const q of ['150','151','152'])assert.ok(searchRooms(first,q).some(r=>r.number==='150–152'));
- for(const q of ['128','130','132'])assert.ok(searchRooms(first,q).some(r=>r.number==='128/130/132'));
+ for(const q of ['128','130','132'])assert.ok(searchRooms(first,q).some(r=>r.number===q));
  for(const q of ['310','311'])assert.ok(searchRooms(third,q).some(r=>r.number==='310–311'));
  assert.equal(searchRooms(third,'314').length,0);
  assert.ok(internationalMaps.every(m=>m.areas.some(a=>a.kind==='stairs' && a.walkable)));
@@ -51,23 +51,71 @@ test('политология: номера только по уверенным 
  assert.ok(politicsMaps[2].areas.some(a=>a.id.endsWith('-unknown-central')));
 });
 
-test('22-я линия: адресная подпись, цоколь отдельно, атриум не заливка и не проход, библиотека без транзита',()=>{
+test('22-я линия: юридический факультет, лестница в цоколь и атриум вне маршрутов',()=>{
  const entry=buildings.find(b=>b.building.id==='vo22-unconfirmed')!;
- assert.deepEqual(entry.building.departmentIds,[]);assert.equal(entry.infoTitle,'22-я линия В.О.');
- assert.deepEqual(vo22Maps.map(m=>m.floor.label),['1 этаж','2 этаж','3 этаж','4 этаж','5 этаж','Цокольный фрагмент']);
- for(const m of vo22Maps.slice(0,5)){
-  assert.ok(m.courtyard.length>=4);assert.equal((m.floorPath.match(/M /g)??[]).length,2);
+ assert.deepEqual(entry.building.departmentIds,['law']);assert.equal(entry.infoTitle,'Юридический факультет');
+ assert.deepEqual(vo22Maps.map(m=>m.floor.label),['1 этаж','2 этаж','3 этаж','4 этаж','5 этаж','Цокольный этаж']);
+ for(const [index,m] of vo22Maps.slice(0,5).entries()){
+  const [west,stepStart,stepTop,east]=m.courtyard;
+  assert.equal(m.courtyard.length,6);assert.equal((m.floorPath.match(/M /g)??[]).length,2);
+  const y=(stepStart.y+stepTop.y)/2;
+  assert.ok(containsPoint(m.courtyard,{x:(stepTop.x+east.x)/2,y}));
+  assert.ok(!containsPoint(m.courtyard,{x:(west.x+stepStart.x)/2,y}));
   for(const node of m.graph.nodes)assert.equal(containsPoint(m.courtyard,node),false);
+  for(const wc of m.areas.filter(a=>a.kind.startsWith('toilet'))){
+   const facade=index===0?343:wc.kind==='toilet-female'?149:1109;
+   // Туалеты первого этажа образуют одну примыкающую к фасаду группу.
+   if(index!==0 || wc.kind==='toilet-male')assert.equal(wc.geometry.filter(p=>p.x===facade).length,2);
+  }
  }
- const basement=vo22Maps[5];assert.equal(basement.graph.edges.length,0);
- assert.equal(vo22StairLinks.some(l=>[l.from.floorId,l.to.floorId].includes(basement.floor.id)),false);
+ const first=vo22Maps[0], basement=vo22Maps[5];
+ const room10=first.rooms.find(r=>r.number==='10')!;
+ const subscription=basement.places.find(p=>p.id.endsWith('-subscription'))!;
  const entrance=vo22Maps[0].places.find(p=>p.kind==='entrance')!;
- for(const n of [2,4]){
-  const target=vo22Maps[n].rooms.find(r=>r.id.endsWith('-r-north'))!;
-  assert.equal(findBuildingRoute(vo22Maps.map(m=>m.graph),vo22StairLinks,entrance.id,target.id).status,'found');
+ const graphs=vo22Maps.map(m=>m.graph);
+ for(const [from,to] of [[room10,subscription],[subscription,room10]]){
+  const route=findBuildingRoute(graphs,vo22StairLinks,from.id,to.id);
+  assert.ok(route.status==='found');
+  assert.deepEqual(route.stairs.map(step=>step.linkId),['vo22-unconfirmed-stairs-1-basement']);
+  assert.ok(route.legs.some(leg=>leg.floorId===basement.floor.id && leg.points.length>2));
  }
- const reading=vo22Maps[2].places.find(p=>p.id.endsWith('-reading-south'))!;
- assert.equal(findBuildingRoute(vo22Maps.map(m=>m.graph),vo22StairLinks,entrance.id,reading.id).status,'unavailable');
+ for(const [i,map] of vo22Maps.slice(1,5).entries()){
+  const target=map.rooms.find(r=>r.number===String(67-i))!;
+  const stairs=map.areas.find(a=>a.id.endsWith('-stairs-north'))!;
+  assert.ok(stairs.walkable);
+  for(const [from,to] of [[entrance,target],[target,entrance]]){
+   const route=findBuildingRoute(graphs,vo22StairLinks,from.id,to.id);
+   assert.ok(route.status==='found',target.number);
+   assert.ok(route.legs.some(leg=>leg.floorId===map.floor.id && leg.points.some(p=>containsPoint(stairs.geometry,p))));
+  }
+ }
+});
+
+test('22-я линия: маршруты проходят через коридоры библиотеки и зал 6',()=>{
+ const library=vo22Maps[2], fifth=vo22Maps[4];
+ const graphs=vo22Maps.map(m=>m.graph);
+ const east=library.places.find(p=>p.id.endsWith('-reading-corner'))!;
+ const south=library.places.find(p=>p.id.endsWith('-reading-main'))!;
+ const cabinet66=library.rooms.find(r=>r.number==='66')!;
+ const hall6=fifth.places.find(p=>p.id.endsWith('-hall6'))!;
+ assert.ok(east.walkable && south.walkable && hall6.walkable);
+ for(const key of ['reading-south','old-books','storage','computer','stairs-west','stairs-east']){
+  const destination=`${library.floor.id}-${key}`;
+  for(const [from,to] of [[cabinet66.id,destination],[destination,cabinet66.id]]){
+   const route=findBuildingRoute(graphs,vo22StairLinks,from,to);
+   assert.ok(route.status==='found',key);
+   assert.equal(route.stairs.length,0);
+   const {points}=route.legs[0];
+   assert.ok(points.some(p=>containsPoint(east.geometry,p)),key);
+   if(key!=='computer')assert.ok(points.some(p=>containsPoint(south.geometry,p)),key);
+  }
+ }
+ const cabinet64=fifth.rooms.find(r=>r.number==='64')!;
+ const cabinet53=fifth.rooms.find(r=>r.number==='53')!;
+ const route=findBuildingRoute(graphs,vo22StairLinks,cabinet64.id,cabinet53.id);
+ assert.ok(route.status==='found');
+ assert.equal(route.stairs.length,0);
+ assert.ok(route.legs[0].points.some(p=>containsPoint(hall6.geometry,p)));
 });
 
 test('цветной внутренний набор: этаж не выводится из номера, 202а и легенда сохранены; третьи фрагменты не склеены',()=>{

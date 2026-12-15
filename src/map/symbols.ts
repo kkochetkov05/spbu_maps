@@ -5,6 +5,7 @@ import { containsPoint, type Point, type Place } from '../domain/map.ts';
 export const symbolPaths = {
   // Tabler Icons hanger (MIT), локальная копия и лицензия — assets/icons.
   cloakroom: 'M14 6a2 2 0 1 0 -4 0c0 1.667 .67 3 2 4h-.008l7.971 4.428a2 2 0 0 1 1.029 1.749v.823a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-.823a2 2 0 0 1 1.029 -1.749l7.971 -4.428',
+  canteen: 'M4 3v6a3 3 0 0 0 6 0V3 M7 3v18 M18 3c-4 0-4 9 0 9h2V3h-2 M20 12v9',
   entrance: 'M13 3h7v18h-7 M3 12h12 M10 7l5 5-5 5',
   stairs: 'M3 21h6v-6h6V9h6V3 M3 15 15 3',
   toilet: 'M2 7l2 10 4-7 4 7 2-10 M22 8c-6-4-9 10 0 8',
@@ -55,9 +56,12 @@ export function symbolPlacement(polygon: readonly Point[]): { center: Point; siz
   return size > 0 ? { center, size } : null;
 }
 
-export const createServiceSymbols = (areas: readonly (MapArea | Place)[]) => areas.flatMap((area) => {
-  if (area.kind === 'hall' || area.kind === 'unknown' || area.kind === 'facility') return [];
+export const createServiceSymbols = (areas: readonly (MapArea | Place)[]) => areas.flatMap<{
+  id: string; kind: SymbolKind; center: Point; size: number;
+}>((area) => {
+  const kind = 'name' in area && area.name === 'Столовая' ? 'canteen' : area.kind;
+  if (kind === 'hall' || kind === 'unknown' || kind === 'facility' || kind === 'other-level' || kind === 'wall' || kind === 'library') return [];
   const placement = symbolPlacement(area.geometry);
-  return placement ? [{ id: area.id, kind: area.kind, ...placement,
+  return placement ? [{ id: area.id, kind, ...placement,
     center: area.kind === 'entrance' && area.labelPoint ? area.labelPoint : placement.center }] : [];
 });

@@ -15,6 +15,14 @@ export const fonts = {
   semibold: 'OpenSans-SemiBold',
 };
 
+export const otherLevelHatch = {
+  id: 'other-level-hatch',
+  size: 12,
+  path: 'M-1 1L1 -1 M0 12L12 0 M11 13L13 11',
+  background: colors.canvas,
+  stroke: colors.wall,
+};
+
 export const floatingShadow = {
   shadowColor: '#000000',
   shadowOffset: { width: 0, height: 4 },

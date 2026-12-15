@@ -39,12 +39,20 @@ export const decabristovMaps=floorRooms.map((rooms,i)=>{
   const places:PlanPlace[]=[];
   if(n===1)places.push({key:'cloakroom',kind:'cloakroom',name:'Гардероб',geometry:rect(794,lower,839,bottom)},
     {key:'entrance',kind:'entrance',name:'Вход',geometry:rect(911,119,939,143),labelPoint:[925,131]});
-  if(n===2||n===4)places.push({key:'workspace',name:'Рабочее пространство',geometry:rect(n===2?400:405,top,586,upper)});
-  if(n===2) places.push({key:'canteen',name:'Столовая',geometry:rect(869,top,1054,bottom)});
-  if(n===3) places.push({key:'library',name:'Библиотека',geometry:[[869,top],[1201,top],[1201,upper],[1255,upper],[1255,bottom],[869,bottom]]});
-  const paths=[[[166,71],[831,71],[n===2||n===3?855:1228,71]]];
-  if(n===1)paths.push([[925,71],[925,131]],[[831,71],[925,71]]);
-  if(n===2)paths.push([[1070,71],[1228,71]]);
+  if(n===2||n===4)places.push({key:'workspace',walkable:true,name:'Рабочее пространство',geometry:rect(n===2?400:405,top,586,upper)});
+  if(n===2) places.push({key:'canteen',walkable:true,name:'Столовая',labelPoint:[961.5,40],geometry:rect(869,top,1054,bottom)});
+  if(n===3) places.push({key:'library',walkable:true,name:'Библиотека',labelPoint:[1050,40],geometry:[[869,top],[1201,top],[1201,upper],[1255,upper],[1255,bottom],[869,bottom]]});
+  // Ориентир у подписи источника: это не восстановленный контур пристройки.
+  if(n===1)places.push({key:'assembly',name:'Актовый зал',walkable:true,
+    geometry:rect(869,top,1011,upper),labelPoint:[940,28]});
+  const stops=[166,831,1228];
+  const paths:number[][][]=[];
+  for(const place of places.filter(p=>p.walkable || p.kind==='entrance')) {
+    const point=place.labelPoint ?? [(place.geometry[0][0]+place.geometry[2][0])/2,(top+upper)/2];
+    stops.push(point[0]);
+    paths.push([[point[0],71],[point[0],point[1]]]);
+  }
+  paths.unshift([...new Set(stops)].sort((a,b)=>a-b).map(x=>[x,71]));
   return planFloor(buildingId,n,'source-floors1-5.jpg',{rooms,areas,places,paths,
     outline:rect(144,top,1255,bottom),viewBox:{x:136,y:-8,width:1127,height:159}});
 });

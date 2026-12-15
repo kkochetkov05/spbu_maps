@@ -1,9 +1,9 @@
-import Svg, { Circle, ClipPath, G, Path, Polygon, Polyline, Text } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, G, Path, Pattern, Polygon, Polyline, Rect, Text } from 'react-native-svg';
 
 import type { FloorLeg } from '../domain/building-routing';
 import type { FloorMap } from '../data/floor-maps';
-import { containsPoint, isEntrance, placeNameSize, polygonPoints, roomCenter, roomNumberSize } from '../domain/map';
-import { colors, fonts } from '../ui/theme';
+import { containsPoint, isEntrance, placeLabelLayout, polygonPoints, roomCenter, roomNumberSize, roomTitleLabel } from '../domain/map';
+import { colors, fonts, otherLevelHatch } from '../ui/theme';
 import { symbolPaths, SYMBOL_STROKE } from './symbols';
 
 export function PilotMap({ data, selectedId, routeStartId, routeEndId, fontsReady, routeLegs, stairIds }: {
@@ -15,25 +15,44 @@ export function PilotMap({ data, selectedId, routeStartId, routeEndId, fontsRead
   const highlightedRooms = [...rooms, ...places].filter((room) => room.id === selectedId || room.id === routeStartId || room.id === routeEndId).filter(room => !isEntrance(room));
   return (
     <Svg width="100%" height="100%" viewBox={`${x} ${y} ${width} ${height}`}>
+      {areas.some((area) => area.kind === 'other-level') && <Defs>
+        <Pattern id={otherLevelHatch.id} width={otherLevelHatch.size} height={otherLevelHatch.size} patternUnits="userSpaceOnUse">
+          <Rect width={otherLevelHatch.size} height={otherLevelHatch.size} fill={otherLevelHatch.background} />
+          <Path d={otherLevelHatch.path} stroke={otherLevelHatch.stroke} strokeWidth={1} />
+        </Pattern>
+      </Defs>}
       <Path d={floorPath} fill={colors.corridor} fillRule="evenodd" stroke={colors.wall} strokeWidth={0.8} />
       {areas.map((area) => {
         const center = roomCenter(area);
         const rotated = area.kind === 'stairs' || area.kind === 'hall';
+        const otherLevel = area.kind === 'other-level';
+        const wall = area.kind === 'wall';
+        const fill = otherLevel ? `url(#${otherLevelHatch.id})` : wall ? colors.wall : colors.surface;
         const routeUsesHall = area.kind === 'hall' && routeLegs.some((leg) => leg.points.some((p) => containsPoint(area.geometry, p)));
         return <G key={area.id} id={area.id}>
-          {!area.walkable && <Polygon points={polygonPoints(area.geometry)} fill={colors.surface} stroke={colors.wall} strokeWidth={0.8} />}
+          {!area.walkable && <Polygon points={polygonPoints(area.geometry)} fill={fill} stroke={wall ? 'none' : colors.wall} strokeWidth={0.8} />}
           {areaLabels[area.kind] && !routeUsesHall && <Text x={center.x} y={center.y} textAnchor="middle" alignmentBaseline="central"
             transform={rotated ? `rotate(-90 ${center.x} ${center.y})` : undefined}
             fontFamily={fontsReady ? fonts.regular : undefined} fontSize={5.5} fill={colors.secondary}>{areaLabels[area.kind]}</Text>}
         </G>;
       })}
       {places.filter((place) => !isEntrance(place)).map((place) => {
-        const center = roomCenter(place);
+        const { center, size, badge, number, lines } = placeLabelLayout(place, data.numberLabelSize);
+        const library = place.kind === 'library';
+        const emphasized = place.walkable || library;
         return <G key={place.id}>
-          <Polygon points={polygonPoints(place.geometry)} fill={colors.surface} stroke={colors.wall} strokeWidth={0.8} />
-          {!symbols.some(s => s.id === place.id) && <Text x={center.x} y={center.y} textAnchor="middle" alignmentBaseline="central"
+          {(!place.walkable || library) && <Polygon points={polygonPoints(place.geometry)} fill={library ? colors.accent : colors.surface} stroke={library ? colors.surface : colors.wall} strokeWidth={0.8} />}
+          {place.passageOverlay && <>
+            <ClipPath id={`passage-${place.id}`}><Polygon points={polygonPoints(place.geometry)} /></ClipPath>
+            <Polygon points={polygonPoints(place.passageOverlay)} fill={colors.surface} fillOpacity={0.45}
+              stroke={colors.surface} strokeWidth={0.8} strokeDasharray="3 2" clipPath={`url(#passage-${place.id})`} />
+          </>}
+          {badge && <Rect {...badge} rx={badge.height / 2} fill={colors.accent} />}
+          {number && <Text x={number.x} y={number.y} textAnchor="middle" fill={colors.surface}
+            fontSize={number.size} fontFamily={fontsReady ? fonts.semibold : undefined}>{number.text}</Text>}
+          {!symbols.some(s => s.id === place.id) && lines.map(({ text, y }, i) => <Text key={i} x={center.x} y={y} textAnchor="middle" alignmentBaseline={library ? undefined : 'central'}
             transform={place.labelRotation ? `rotate(${place.labelRotation} ${center.x} ${center.y})` : undefined}
-            fontFamily={fontsReady ? fonts.regular : undefined} fontSize={placeNameSize(place, data.numberLabelSize)} fill={colors.text}>{place.name}</Text>}
+            fontFamily={fontsReady ? (emphasized ? fonts.semibold : fonts.regular) : undefined} fontWeight={emphasized ? '600' : '400'} fontSize={size} fill={library ? colors.surface : colors.text}>{text}</Text>)}
         </G>;
       })}
       {symbols.filter((symbol) => symbol.kind !== 'entrance').map((symbol) => <G key={`${symbol.id}-icon`}
@@ -44,14 +63,17 @@ export function PilotMap({ data, selectedId, routeStartId, routeEndId, fontsRead
       {rooms.map((room) => {
         const center = roomCenter(room);
         const numberSize = roomNumberSize(room, data.numberLabelSize);
+        const title = roomTitleLabel(room, numberSize);
         return (
           <G key={room.id} id={room.id}>
-            <Polygon points={polygonPoints(room.geometry)} fill={colors.surface}
-              stroke={colors.wall} strokeWidth={0.8} />
+            <Polygon points={polygonPoints(room.geometry)} fill={room.mapAccent ? colors.accent : colors.surface}
+              stroke={room.mapAccent ? colors.surface : colors.wall} strokeWidth={0.8} />
             <ClipPath id={`base-label-${room.id}`}><Polygon points={polygonPoints(room.geometry)} /></ClipPath>
             <G clipPath={`url(#base-label-${room.id})`}>
-              <Text transform={room.labelRotation ? `rotate(${room.labelRotation} ${center.x} ${center.y})` : undefined} x={center.x} y={center.y + numberSize * 0.3125} textAnchor="middle" fill={colors.text} fontSize={numberSize}
+              <Text transform={room.labelRotation ? `rotate(${room.labelRotation} ${center.x} ${center.y})` : undefined} x={center.x} y={center.y + numberSize * 0.3125} textAnchor="middle" fill={room.mapAccent ? colors.surface : title ? colors.accent : colors.text} fontSize={numberSize}
                 fontFamily={fontsReady ? fonts.semibold : undefined}>{room.number}</Text>
+              {title && <Text x={title.x} y={title.y} textAnchor="middle" fill={colors.accent} fontSize={title.size}
+                fontFamily={fontsReady ? fonts.regular : undefined}>{title.text}</Text>}
             </G>
           </G>
         );
@@ -67,7 +89,7 @@ export function PilotMap({ data, selectedId, routeStartId, routeEndId, fontsRead
       {areas.filter((area) => stairIds.includes(area.id)).map((area) => <Polygon key={`stair:${area.id}`}
         points={polygonPoints(area.geometry)} fill="none" stroke={colors.accent} strokeWidth={1.5} strokeDasharray="3 2" />)}
       {highlightedRooms.map((room) => <Polygon key={`highlight:${room.id}`} points={polygonPoints(room.geometry)} fill="none"
-        stroke={colors.accent} strokeWidth={1.5} />)}
+        stroke={room.mapAccent || ('kind' in room && room.kind === 'library') ? colors.text : colors.accent} strokeWidth={1.5} />)}
     </Svg>
   );
 }

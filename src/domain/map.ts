@@ -2,7 +2,7 @@ export type Point = { x: number; y: number };
 export type MapArea = {
   id: string;
   geometry: readonly Point[];
-  kind: 'stairs' | 'toilet' | 'toilet-male' | 'toilet-female' | 'hall' | 'unknown' | 'cloakroom';
+  kind: 'stairs' | 'toilet' | 'toilet-male' | 'toilet-female' | 'hall' | 'unknown' | 'cloakroom' | 'other-level' | 'wall';
   walkable?: boolean;
 };
 export type ViewBox = Point & { width: number; height: number };
@@ -27,10 +27,13 @@ export type Room = {
   geometry: readonly Point[];
   labelPoint?: Point;
   labelRotation?: -90;
+  walkable?: boolean;
+  mapAccent?: boolean;
+  mapTitle?: boolean;
   source: { file: string; verification: 'image-only'; checkedAt: string };
 };
 
-export type Place = Omit<Room, 'number'> & { kind: 'facility' | 'entrance' | 'toilet' | 'cloakroom'; name: string; number?: never };
+export type Place = Omit<Room, 'number'> & { kind: 'facility' | 'entrance' | 'toilet' | 'cloakroom' | 'library'; name: string; number?: never; labelLines?: readonly [string, string]; labelNumber?: string; passageOverlay?: readonly Point[] };
 export type Destination = Room | Place;
 export function destinationTitle(destination: Destination): string {
   return destination.number ?? destination.name!;
@@ -75,15 +78,18 @@ export function polygonPoints(points: readonly Point[]): string {
   return points.map((p) => `${p.x},${p.y}`).join(' ');
 }
 
-export function mapLabelSize(room: Pick<Room, 'geometry' | 'labelPoint' | 'labelRotation'>, text: string, maxSize = 8): number {
+const labelLineSpacing = 1.15;
+
+export function mapLabelSize(room: Pick<Room, 'geometry' | 'labelPoint' | 'labelRotation'>, text: string, maxSize = 8, lineCount = 1): number {
   const width = Math.max(...room.geometry.map((p) => p.x)) - Math.min(...room.geometry.map((p) => p.x));
   const height = Math.max(...room.geometry.map((p) => p.y)) - Math.min(...room.geometry.map((p) => p.y));
   const labelWidth = room.labelRotation ? height : width;
   const labelHeight = room.labelRotation ? width : height;
+  const heightInLines = 1 + (lineCount - 1) * labelLineSpacing;
   const center = roomCenter(room);
   function fits(size: number) {
-    const halfWidth = (room.labelRotation ? size : size * text.length * 0.65) / 2 + 1;
-    const halfHeight = (room.labelRotation ? size * text.length * 0.65 : size) / 2 + 1;
+    const halfWidth = size * (room.labelRotation ? heightInLines : text.length * 0.65) / 2 + 1;
+    const halfHeight = size * (room.labelRotation ? text.length * 0.65 : heightInLines) / 2 + 1;
     const left = center.x - halfWidth, right = center.x + halfWidth;
     const top = center.y - halfHeight, bottom = center.y + halfHeight;
     if (![left, right].every(x => [top, bottom].every(y => containsPoint(room.geometry, { x, y })))) return false;
@@ -102,7 +108,7 @@ export function mapLabelSize(room: Pick<Room, 'geometry' | 'labelPoint' | 'label
       return from < to - 1e-8;
     });
   }
-  let low = 0, high = Math.max(0, Math.min(maxSize, (labelWidth - 2) / (Math.max(1, text.length) * 0.65), labelHeight - 2));
+  let low = 0, high = Math.max(0, Math.min(maxSize, (labelWidth - 2) / (Math.max(1, text.length) * 0.65), (labelHeight - 2) / heightInLines));
   if (fits(high)) return high;
   for (let i = 0; i < 14; i++) {
     const size = (low + high) / 2;
@@ -112,5 +118,39 @@ export function mapLabelSize(room: Pick<Room, 'geometry' | 'labelPoint' | 'label
   return low;
 }
 
-export const roomNumberSize = (room: Room, maxSize = 8) => mapLabelSize(room, room.number, maxSize);
-export const placeNameSize = (place: Place, numberSize = 8) => mapLabelSize(place, place.name, Math.max(5.5, numberSize * 5.5 / 8));
+export const roomNumberSize = (room: Room, maxSize = 8) => mapLabelSize(room, room.number, room.mapAccent ? maxSize * 0.7 : maxSize);
+export function roomTitleLabel(room: Room, numberSize: number) {
+  if (!room.mapTitle || !room.name) return;
+  const center = roomCenter(room);
+  const point = { x: center.x, y: center.y + numberSize };
+  const size = mapLabelSize({ ...room, labelPoint: point }, room.name, numberSize * 0.62);
+  return { text: room.name, x: point.x, y: point.y + size * 0.3125, size };
+}
+export function placeNameSize(place: Place, numberSize = 8): number {
+  const longestLine = place.labelLines?.reduce((longest, line) => line.length > longest.length ? line : longest) ?? place.name;
+  return mapLabelSize(place, longestLine, Math.max(5.5, numberSize * 5.5 / 8), place.labelLines?.length);
+}
+
+export function placeLabelLayout(place: Place, numberSize: number) {
+  const center = roomCenter(place);
+  if (place.kind === 'library') {
+    const size = Math.max(5.5, numberSize * 5.5 / 8);
+    const left = Math.max(...place.geometry.map(p=>p.x)) + 8;
+    const badge = { x: left, y: center.y - size * 0.75, width: place.name.length * size * 0.65 + 12, height: size * 1.5 };
+    const numberSizeInPlace = place.labelNumber ? mapLabelSize(place, place.labelNumber, size) : 0;
+    return {
+      center: { x: badge.x + badge.width / 2, y: center.y },
+      size,
+      badge,
+      number: place.labelNumber ? { text: place.labelNumber, x: center.x, y: center.y + numberSizeInPlace * 0.3125, size: numberSizeInPlace } : undefined,
+      lines: [{text:place.name,y:center.y + size * 0.3125}],
+    };
+  }
+  const size = placeNameSize(place, numberSize);
+  const labels = place.labelLines ?? [place.name];
+  const lines = labels.map((text, index) => ({
+    text,
+    y: center.y + (index - (labels.length - 1) / 2) * size * labelLineSpacing,
+  }));
+  return { center, size, lines };
+}

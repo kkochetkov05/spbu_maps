@@ -96,6 +96,6 @@ export const areas: readonly MapArea[] = [
   { id: 'phil-f2-hall', kind: 'hall', geometry: betweenX(courtBottom, southOuter, 556, 590) },
 ];
 
-export const areaLabels: Record<MapArea['kind'], string> = {
+export const areaLabels: Partial<Record<MapArea['kind'], string>> = {
   stairs: '', toilet: '', 'toilet-male': '', 'toilet-female': '', hall: 'Холл лектория', unknown: '', cloakroom: '',
 };
