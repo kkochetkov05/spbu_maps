@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { buildings } from '../data/buildings.ts';
 import { galernayaDraftMaps } from '../data/galernaya-unconfirmed.ts';
@@ -12,8 +12,12 @@ import { containsPoint, roomCenter, roomNumberSize } from './map.ts';
 import { findBuildingRoute } from './building-routing.ts';
 import { symbolPaths } from '../map/symbols.ts';
 
-test('дополнительные 15 JPG неизменны, исходные имена сохранены, альтернативные листы не создают дубликат здания',()=>{
- const records=JSON.parse(readFileSync(new URL('../../map-sources/intake-additional-2026-11-05.json',import.meta.url),'utf8'));
+const intakeJournal = new URL('../../map-sources/intake-additional-2026-11-05.json', import.meta.url);
+
+test('дополнительные 15 JPG неизменны, исходные имена сохранены', {
+ skip: existsSync(intakeJournal) ? false : 'Нет локального журнала второй партии исходников',
+}, () => {
+ const records=JSON.parse(readFileSync(intakeJournal,'utf8'));
  assert.equal(records.length,15);
  assert.equal(new Set(records.map((r:{path:string})=>r.path)).size,15);
  for(const r of records){
@@ -23,6 +27,9 @@ test('дополнительные 15 JPG неизменны, исходные �
   assert.ok(readFileSync(new URL('../../assets/maps/'+r.path,import.meta.url)).length>0);
  }
  assert.equal(records.filter((r:{path:string})=>r.path.startsWith('oriental-unlocated/')).length,4);
+});
+
+test('неидентифицированные схемы отсутствуют в реестре зданий',()=>{
  assert.equal(buildings.some(b=>['philology-unlocated','galernaya-unconfirmed'].includes(b.building.id)),false);
 });
 
