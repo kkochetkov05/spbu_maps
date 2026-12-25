@@ -2,6 +2,7 @@
 .DS_Store
 ._*
 .idea/
+/.vscode/
 *.swp
 *.swo
 
@@ -21,12 +22,27 @@ coverage/
 .env.*
 !.env.example
 !.env.*.example
+.envrc
 credentials.json
 *.keystore
 *.jks
 *.p8
 *.p12
+*.pfx
+*.key
+*.pem
 *.mobileprovision
 
 # Local native builds and UI test artifacts
-.local-testing/
+/.local-testing/
+*.apk
+*.aab
+*.ipa
+/screen_captures/
+
+# Local academic materials and development references
+/report/
+/Математическое моделирование/
+/itmo_reference/
+/CODEX_START.md
+/docs/START_SOCIOLOGY.md

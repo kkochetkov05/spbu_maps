@@ -60,8 +60,6 @@
 
 ## Обоснование учебного выбора
 
-Настройки Codex и стартовый промпт вынесены в [CODEX_START.md](../CODEX_START.md). Официальные [рекомендации по выбору модели](https://developers.openai.com/api/docs/guides/model-selection) и [уровням усилия](https://developers.openai.com/api/docs/guides/reasoning) прочитаны 28.10.2026. Выбор Sol + Medium — рекомендация для работы над проектом; оптимальность на его задачах пока не измерялась.
-
 [Shopify: пять лет React Native](https://shopify.engineering/five-years-of-react-native-at-shopify) — отчет от января 2025 года о коммерческом использовании RN. Это пример применения, а не статистика начальных вакансий или доказательство превосходства над Flutter. Ценность выбранного стека для автора — интерес к мобильной разработке и переносимые основы JS/TS/React.
 
 Для исправления справки Android проверены [Modal RN 0.88](https://reactnative.dev/docs/0.88/modal#navigationbartranslucent) и Context7: navigationBarTranslucent требует также statusBarTranslucent. Свойства проверены по установленному React Native; их визуальный результат на Samsung ещё не подтверждён.
